@@ -1,69 +1,69 @@
 # Delamain — Provider-Agnostic AI Engineering Orchestrator
 
-**Delamain** é uma plataforma modular de orquestração de agentes de IA para engenharia de software, construída em TypeScript (monorepo `pnpm`) seguindo **Clean Architecture** e **Arquitetura Hexagonal (Ports & Adapters)**.
+**Delamain** is a modular AI agent orchestration platform for software engineering, built in TypeScript (`pnpm` monorepo) following **Clean Architecture** and **Hexagonal Architecture (Ports & Adapters)**.
 
-O objetivo do Delamain é desacoplar o **processo de engenharia** da **ferramenta de IA escolhida**. Independentemente de o time executar etapas com **Claude Code, GitHub Copilot, OpenAI Codex, Antigravity ou um modelo local**, o planejamento, a resolução de capacidades (Skills e MCPs), o orçamento de contexto, as remediações e os gates de validação funcionam exatamente da mesma forma.
-
----
-
-## Por que o Delamain existe?
-
-No ecossistema atual, times de desenvolvimento alternam constantemente entre múltiplos coding agents e LLMs. O problema é que cada ferramenta impõe seu próprio formato de regras, skills, MCPs, gerenciamento de contexto e fluxo de execução — gerando **vendor lock-in operacional** e resultados inconsistentes.
-
-O Delamain resolve isso colocando uma camada determinística de engenharia acima dos provedores:
-
-- **Agnóstico a provedores (`AIProvider` Port):** o `Core` não importa nenhum SDK de LLM. Trocar de provedor é trocar um adaptador via configuração (`config.yaml`).
-- **Workflows declarativos em YAML + Event-Driven:** pipelines multi-agente (`Planner → Architect → Developer → Reviewer → Tester`) coordenados por `WorkflowEngine` e `MemoryEventBus`.
-- **Capability Resolver automático:** analisa projeto + ambiente e decide, via motor de regras em YAML, quais **Skills** e **MCPs** carregar para cada tarefa — com cache determinístico e validação prévia.
-- **Context Engine com controle de tokens:** alocação de budget por papel de agente (`BudgetManager`), deduplicação de contexto (`ContextCompressor`), filtragem de arquivos relevantes (`FileSelectionEngine`) e telemetria (`ContextTelemetry`).
-- **Remediação e Guardrails embutidos:** isolamento de falhas, quarentena de tasks, diagnóstico de ambiente e validação automatizada antes de commit.
+Delamain decouples your **engineering workflow** from the **underlying AI tool**. Whether your team runs steps with **Claude Code, GitHub Copilot, OpenAI Codex, Antigravity, or a local model**, planning, capability resolution (Skills & MCPs), context budgeting, remediation gates, and validation work the exact same way.
 
 ---
 
-## Arquitetura do Monorepo
+## Why Delamain?
+
+Modern engineering teams switch between coding agents and LLMs constantly. The bottleneck is no longer the model itself — it is **operational vendor lock-in**: every tool enforces its own rules format, skills, MCP setup, context handling, and execution flow.
+
+Delamain adds a deterministic engineering orchestration layer above your AI providers:
+
+- **Provider-Agnostic (`AIProvider` Port):** `packages/core` has zero dependencies on any LLM SDK. Swapping providers is a single configuration change (`config.yaml`).
+- **Declarative YAML Workflows + Event-Driven Core:** Multi-agent pipelines (`Planner → Architect → Developer → Reviewer → Tester`) coordinated via `WorkflowEngine` and `MemoryEventBus`.
+- **Automatic Capability Resolver:** Analyzes project structure and local environment to automatically select **Skills** and **MCPs** per task via YAML rules — with deterministic caching and pre-flight validation.
+- **Token-Aware Context Engine:** Per-role token budgeting (`BudgetManager`), context deduplication (`ContextCompressor`), relevant file filtering (`FileSelectionEngine`), and execution telemetry (`ContextTelemetry`).
+- **Built-in Remediation & Guardrails:** Failure gates, task quarantine, environment diagnostics, and automated build/lint/test validation before commits.
+
+---
+
+## Monorepo Architecture
 
 ```text
 delamain-workflow/
 ├── README.md
 └── delamain/
     ├── apps/
-    │   ├── cli/                        # Interface TUI interativa (React/Ink)
-    │   └── dashboard/                  # Dashboard API (Fastify) + componentes
+    │   ├── cli/                        # Interactive TUI (React/Ink)
+    │   └── dashboard/                  # Dashboard API (Fastify) & UI components
     ├── packages/
-    │   ├── core/                       # Domínio puro, WorkflowEngine, PromptBuilder, EventBus
+    │   ├── core/                       # Pure domain, WorkflowEngine, PromptBuilder, EventBus
     │   ├── agents/base-agent/          # BaseAgent, PlannerAgent, DeveloperAgent
     │   ├── capability-resolver/        # Project/Env Analyzers, RuleEngine, Validator, Cache
     │   ├── context/                    # ContextManager, BudgetManager, ContextCompressor, Telemetry
-    │   ├── config/                     # ConfigResolver (precedência local > global)
+    │   ├── config/                     # ConfigResolver (local > global precedence)
     │   ├── planner/                    # FeatureAnalyzer, Epic/Task/Roadmap Generators, Scheduler
-    │   ├── runner/                     # TaskRunner e StateManager (backlog/running/done/failed/review)
+    │   ├── runner/                     # TaskRunner & StateManager (backlog/running/done/failed/review)
     │   ├── providers/
-    │   │   ├── antigravity-provider/   # Adaptador Antigravity CLI
-    │   │   └── mock-provider/          # Adaptador determinístico para testes
+    │   │   ├── antigravity-provider/   # Antigravity CLI adapter
+    │   │   └── mock-provider/          # Deterministic mock adapter for testing
     │   ├── plugins/
-    │   │   ├── validator/              # Gate de lint + test + build
-    │   │   ├── git-manager/            # Auto-commit rastreável por task
-    │   │   └── storage-sqlite/         # Persistência SQLite
-    │   ├── cli/                        # CLI principal (`delamain`)
-    │   ├── dashboard/                  # Módulo de métricas/dashboard
-    │   └── shared/                     # Utilitários compartilhados
-    ├── examples/workflow.yaml          # Exemplo de pipeline declarativo
-    ├── tests/                          # Suíte de testes unitários e integração (Vitest)
-    ├── benchmarks/                     # Suíte de benchmarks reproduzíveis
-    └── docs/                           # Documentação técnica detalhada
+    │   │   ├── validator/              # Quality gate (lint + test + build)
+    │   │   ├── git-manager/            # Traceable per-task auto-commit
+    │   │   └── storage-sqlite/         # SQLite persistence adapter
+    │   ├── cli/                        # Main CLI (`delamain`)
+    │   ├── dashboard/                  # Metrics/dashboard package
+    │   └── shared/                     # Shared utilities
+    ├── examples/workflow.yaml          # Sample declarative pipeline
+    ├── tests/                          # Unit & integration test suite (Vitest)
+    ├── benchmarks/                     # Reproducible benchmark suite
+    └── docs/                           # Detailed technical documentation
 ```
 
 ---
 
-## Setup Completo
+## Setup Guide
 
-### 1. Pré-requisitos
+### 1. Prerequisites
 
-- **Node.js** `>= 20.x` (testado em `v22.17.1`)
-- **pnpm** `>= 9.x` (`corepack enable` ou `npm install -g pnpm`)
-- **Git** instalado e configurado no `PATH`
+- **Node.js** `>= 20.x` (tested on `v22.17.1`)
+- **pnpm** `>= 9.x` (`corepack enable` or `npm install -g pnpm`)
+- **Git** installed and available in `PATH`
 
-### 2. Clonar e Instalar Dependências
+### 2. Clone & Install Dependencies
 
 ```bash
 git clone https://github.com/luiznetojc/delamain-workflow.git
@@ -71,36 +71,36 @@ cd delamain-workflow/delamain
 pnpm install
 ```
 
-### 3. Build do Monorepo
+### 3. Build the Monorepo
 
 ```bash
 pnpm run build
 ```
 
-Para compilar ou validar tipos de pacotes individuais:
+To typecheck individual packages:
 
 ```bash
 npx tsc -p packages/core/tsconfig.json --noEmit
 npx tsc -p packages/cli/tsconfig.json --noEmit
 ```
 
-### 4. Configuração (Global e Local)
+### 4. Configuration (Global & Local Precedence)
 
-O `ConfigResolver` carrega configurações em cascata — a configuração **local** do repositório sobrescreve a configuração **global**:
+`ConfigResolver` loads configuration in cascade — **local** repository settings override **global** defaults:
 
 1. **Global:** `~/.delamain/config.yaml`
-2. **Local:** `<projeto>/.ai-platform/config.yaml`
+2. **Local:** `<project>/.ai-platform/config.yaml`
 
-Exemplo de `.ai-platform/config.yaml`:
+Example `.ai-platform/config.yaml`:
 
 ```yaml
 version: "1.0"
-provider: antigravity # ou mock / adaptador customizado (claude-code, codex, copilot, etc.)
+provider: antigravity # or mock / custom adapter (claude-code, codex, copilot, etc.)
 ```
 
-### 5. Configurar Regras de Capacidades (Skills & MCPs)
+### 5. Configure Capability Rules (Skills & MCPs)
 
-Defina regras em `.ai-platform/capabilities/rules.yaml` para que o **Capability Resolver** selecione automaticamente as Skills e MCPs adequados ao contexto do projeto e da tarefa:
+Define rules in `.ai-platform/capabilities/rules.yaml` so the **Capability Resolver** automatically activates the right Skills and MCPs for each task:
 
 ```yaml
 rules:
@@ -117,9 +117,9 @@ rules:
       - git
 ```
 
-### 6. Definir o Workflow Declarativo
+### 6. Define a Declarative Workflow
 
-Crie ou ajuste um arquivo `workflow.yaml` (veja `delamain/examples/workflow.yaml`):
+Create or customize `workflow.yaml` (see `delamain/examples/workflow.yaml`):
 
 ```yaml
 workflow:
@@ -130,24 +130,24 @@ workflow:
   - Documenter
 ```
 
-### 7. Verificar Ambiente e Executar a CLI
+### 7. Verify Environment & Run the CLI
 
-Após o build, você pode rodar o diagnóstico e os comandos da CLI:
+After building, run environment diagnostics and CLI commands:
 
 ```bash
-# Diagnóstico do ambiente (.ai-platform, config.yaml, provider CLI)
+# Run sanity checks (.ai-platform, config.yaml, provider CLI)
 node packages/cli/dist/index.js doctor
 
-# Inicializar estrutura .ai-platform no projeto atual
+# Initialize .ai-platform workspace structure in the current project
 node packages/cli/dist/index.js init
 
-# Planejamento e execução de tarefas
+# Planning & execution lifecycle
 node packages/cli/dist/index.js analyze
 node packages/cli/dist/index.js feature
 node packages/cli/dist/index.js plan
 node packages/cli/dist/index.js run
 
-# Operação, controle e observabilidade
+# Operations, control & observability
 node packages/cli/dist/index.js status
 node packages/cli/dist/index.js tasks
 node packages/cli/dist/index.js pause
@@ -159,9 +159,9 @@ node packages/cli/dist/index.js agents
 node packages/cli/dist/index.js capabilities
 ```
 
-> **Dica:** para disponibilizar o comando `delamain` globalmente no terminal durante o desenvolvimento, execute `pnpm link --global` dentro de `delamain/packages/cli`.
+> **Tip:** To expose `delamain` globally during local development, run `pnpm link --global` inside `delamain/packages/cli`.
 
-### 8. Executar o Dashboard API
+### 8. Start the Dashboard API
 
 ```bash
 cd apps/dashboard
@@ -170,24 +170,24 @@ pnpm run dev
 
 ---
 
-## Mecanismos de Remediação e Guardrails
+## Remediation & Guardrails
 
-O Delamain trata falhas de agentes como cidadãos de primeira classe no fluxo:
+Delamain treats agent failures as first-class states in the engineering pipeline:
 
-| Camada | Mecanismo | Comportamento / Remediação |
+| Layer | Mechanism | Remediation Behavior |
 | --- | --- | --- |
-| **WorkflowEngine** | Failure Gate (`WorkflowFailed`) | Se qualquer agente retorna `success: false`, o pipeline interrompe imediatamente, emite `WorkflowFailed` com `step` e `error` e bloqueia etapas seguintes. |
-| **StateManager** | Máquina de Estados em Disco | Transições determinísticas `backlog → running → done`. Em falha, a task vai para quarentena em `failed/` e pode ser movida para `review/` ou retomada com `pause` / `resume`. |
-| **CapabilityValidator** | Pre-flight Check de Skills & MCPs | Valida skills, dependências transitivas e MCPs antes da execução; emite `CapabilityValidationFailed` com comandos de remediação (`platform skills add ...`, `platform mcps add ...`). |
-| **Validator Plugin** | Quality Gate (`lint && test && build`) | Valida integridade do código antes que o `GitManager` execute auto-commit da task. |
-| **BudgetManager** | Reserva de Emergência de Tokens | Divide o orçamento por papel (`Planner 15%`, `Architect 20%`, `Backend 35%`, `Reviewer 15%`, `Tester 15%`) mantendo **10% de reserva de emergência** para evitar estouro silencioso de janela. |
-| **CLI Doctor** | Sanity Checks (`delamain doctor`) | Diagnostica presença de `.ai-platform`, `config.yaml` e binários de provedor no `PATH`. |
+| **WorkflowEngine** | Failure Gate (`WorkflowFailed`) | If any agent returns `success: false`, execution halts immediately, emits `WorkflowFailed` with `step` and `error`, and prevents downstream stages from running on broken state. |
+| **StateManager** | Disk-Backed State Machine | Deterministic transitions: `backlog → running → done`. Failed tasks are quarantined in `failed/` and can be routed to `review/` or controlled via `pause` / `resume`. |
+| **CapabilityValidator** | Pre-flight Skills & MCP Check | Validates required skills, transitive dependencies, and MCPs before execution; emits `CapabilityValidationFailed` with actionable CLI remediation commands (`platform skills add ...`, `platform mcps add ...`). |
+| **Validator Plugin** | Quality Gate (`lint && test && build`) | Verifies codebase health before `GitManager` performs traceable task auto-commits. |
+| **BudgetManager** | Per-Role Token Reserve | Allocates context budgets by role (`Planner 15%`, `Architect 20%`, `Backend 35%`, `Reviewer 15%`, `Tester 15%`) with a **10% emergency reserve** to prevent silent context overflow. |
+| **CLI Doctor** | Sanity Checks (`delamain doctor`) | Diagnoses `.ai-platform`, `config.yaml`, and provider binaries in `PATH`. |
 
 ---
 
-## Como Adicionar um Novo Provider (Claude Code, Codex, Copilot, etc.)
+## Adding a New Provider (Claude Code, Codex, Copilot, etc.)
 
-Como o Core segue Ports & Adapters, basta implementar a interface `AIProvider` de `packages/core` sem modificar uma única linha do motor de workflow:
+Because the Core strictly follows Ports & Adapters, adding any coding agent or LLM requires implementing the `AIProvider` interface from `packages/core` — without touching a single line of the workflow engine:
 
 ```ts
 import { AIProvider, AgentContext, Task, TaskResult } from '@prompt-mestre/core';
@@ -196,7 +196,7 @@ export class CustomCLIProvider implements AIProvider {
   name = 'CustomProvider';
 
   async execute(prompt: string): Promise<string> {
-    // Invoca Claude Code CLI, Codex CLI, Copilot CLI, API HTTP ou modelo local
+    // Invoke Claude Code CLI, Codex CLI, Copilot CLI, HTTP API, or a local model
     return '...';
   }
 
@@ -214,45 +214,45 @@ export class CustomCLIProvider implements AIProvider {
 
 ---
 
-## Testes e Benchmarks
+## Tests & Reproducible Benchmarks
 
-### Como Reproduzir
+### Running Locally
 
-Dentro de `delamain/`:
+Inside `delamain/`:
 
 ```bash
-# Executar toda a suíte de testes unitários e integração
+# Run full unit & integration test suite
 pnpm run test
 
-# Executar a suíte de benchmarks reproduzíveis
+# Run reproducible performance & efficiency benchmarks
 pnpm run bench
 ```
 
-### Resultados Medidos
+### Measured Results
 
-> **Ambiente de medição:** Node.js `v22.17.1` | macOS `darwin (arm64)` | Vitest `1.6.1`
-> **Qualidade:** `7/7` suítes passando (`15/15` testes verdes, incluindo testes de agnostismo de provedor, failure gate, capability validator, compressão de contexto e quarentena de estado).
+> **Environment:** Node.js `v22.17.1` | macOS `darwin (arm64)` | Vitest `1.6.1`
+> **Test Suite:** `7/7` suites passing (`15/15` green tests covering provider-agnostic workflow execution, failure gates, capability validation, context compression, and task state quarantine).
 
-| Módulo / Cenário | Métrica Medida | Resultado |
+| Module / Scenario | Metric | Result |
 | --- | --- | --- |
-| **WorkflowEngine** (pipeline YAML 5 agentes, 12 eventos/run, `n=1.000`) | Latência de orquestração (sem rede LLM) | `avg 0.070 ms` (`p50 0.054 ms`, `p95 0.119 ms`) — **~14.287 workflows/s** |
-| **RuleEngine** (avaliação de 50 regras YAML, `n=5.000`) | Latência por avaliação | `avg 0.95 µs` (`p95 0.96 µs`) — **~1,05M evals/s** |
-| **CapabilityResolver** (Cold repo+env scan `n=10` vs `CapabilityCache` `n=5.000`) | Cold vs Cache Hit | `93.14 ms` → `7.69 µs` (**~12.116× mais rápido** em cache hit) |
-| **ContextCompressor** (contexto multi-handoff com regras/ADRs repetidos) | Redução de tokens estimados | `696 → 245 tokens` (**-64,8% de tokens**) |
-| **FileSelectionEngine** (repositório simulado com 500 arquivos) | Redução de superfície de arquivos | `500 → 6 arquivos` (**-98,8% de arquivos**) |
-| **ContextManager** (`assembleContext` end-to-end, `n=1.000`) | Latência de montagem | `avg 11.25 µs` (`p95 12.21 µs`) |
-| **MemoryEventBus** (5 subscribers simultâneos, `n=10.000` eventos) | Throughput de eventos | `9.94 ms` total — **~1,00M eventos/s** (**~5,03M entregas/s**) |
+| **WorkflowEngine** (5-agent YAML pipeline, 12 events/run, `n=1,000`) | Pure orchestration latency (excl. LLM network) | `avg 0.071 ms` (`p50 0.053 ms`, `p95 0.123 ms`) — **~14,065 workflows/s** |
+| **RuleEngine** (50 YAML rules evaluation, `n=5,000`) | Latency per evaluation | `avg 0.89 µs` (`p95 0.92 µs`) — **~1.12M evals/s** |
+| **CapabilityResolver** (Cold repo+env scan `n=10` vs `CapabilityCache` `n=5,000`) | Cold vs Cache Hit | `83.48 ms` → `7.64 µs` (**~10,929× faster** on cache hit) |
+| **ContextCompressor** (multi-handoff payload with repeated rules/ADRs) | Estimated token reduction | `696 → 245 tokens` (**-64.8% tokens**) |
+| **FileSelectionEngine** (500-file simulated monorepo) | Scanned file surface reduction | `500 → 6 files` (**-98.8% files**) |
+| **ContextManager** (`assembleContext` end-to-end, `n=1,000`) | Assembly latency | `avg 11.75 µs` (`p95 12.50 µs`) |
+| **MemoryEventBus** (5 concurrent subscribers, `n=10,000` events) | Event throughput | `9.71 ms` total — **~1.03M events/s** (**~5.15M deliveries/s**) |
 
 ---
 
-## Documentação Adicional
+## Documentation
 
-- [Visão Geral e Arquitetura](delamain/docs/index.md)
+- [Overview & Architecture](delamain/docs/index.md)
 - [Capability Resolver](delamain/docs/capability-resolver.md)
-- [Arquitetura da CLI](delamain/docs/cli/ARCHITECTURE.md)
-- [Guia de Desenvolvimento da CLI](delamain/docs/cli/DEVELOPMENT_GUIDE.md)
-- [Como Contribuir](delamain/CONTRIBUTING.md)
+- [CLI Architecture](delamain/docs/cli/ARCHITECTURE.md)
+- [CLI Development Guide](delamain/docs/cli/DEVELOPMENT_GUIDE.md)
+- [Contributing](delamain/CONTRIBUTING.md)
 
-## Licença
+## License
 
-MIT — veja [LICENSE](delamain/LICENSE).
+MIT — see [LICENSE](delamain/LICENSE).

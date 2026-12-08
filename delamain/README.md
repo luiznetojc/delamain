@@ -1,45 +1,45 @@
 # Delamain — AI Development Platform
 
-Monorepo TypeScript (`pnpm`) do **Delamain**, uma plataforma modular e agnóstica a provedores para orquestração de agentes de IA em engenharia de software (Clean Architecture + Ports & Adapters).
+TypeScript monorepo (`pnpm`) for **Delamain**, a modular and provider-agnostic AI agent orchestration platform for software engineering (Clean Architecture + Ports & Adapters).
 
-> Para a visão completa, arquitetura, mecanismos de remediação e tabela de benchmarks, consulte o [README principal na raiz do repositório](../README.md).
+> For the full overview, architecture, remediation mechanisms, and benchmark results, see the [root README](../README.md).
 
-## Setup Rápido
+## Quick Setup
 
 ```bash
-# 1. Instalar dependências (Node >= 20, pnpm >= 9)
+# 1. Install dependencies (Node >= 20, pnpm >= 9)
 pnpm install
 
-# 2. Compilar todos os pacotes
+# 2. Build all workspace packages
 pnpm run build
 
-# 3. Rodar testes automatizados (Vitest)
+# 3. Run automated tests (Vitest)
 pnpm run test
 
-# 4. Rodar benchmarks reproduzíveis
+# 4. Run reproducible benchmarks
 pnpm run bench
 
-# 5. Diagnosticar ambiente via CLI
+# 5. Diagnose local environment via CLI
 node packages/cli/dist/index.js doctor
 ```
 
-## Estrutura do Monorepo
+## Monorepo Structure
 
-- `packages/core`: Domínio, `WorkflowEngine`, `PromptBuilder`, `MemoryEventBus` (zero acoplamento a LLMs).
-- `packages/capability-resolver`: Resolução automática de Skills e MCPs via regras YAML, cache e validação.
-- `packages/context`: `ContextManager`, `BudgetManager`, `ContextCompressor`, `FileSelectionEngine` e telemetria.
-- `packages/planner`: Quebra de features em épicos, tasks, dependências, prioridades e roadmap.
-- `packages/runner`: `TaskRunner` e `StateManager` (`backlog → running → done | failed → review`).
-- `packages/providers/*`: Adaptadores intercambiáveis de provedores (`antigravity-provider`, `mock-provider`).
-- `packages/agents/*`: Agentes especializados (`PlannerAgent`, `DeveloperAgent`, `BaseAgent`).
-- `packages/plugins/*`: `Validator` (`lint + test + build`), `GitManager` e `SQLiteStorage`.
-- `packages/cli` e `apps/cli`: CLI principal (`delamain`) e TUI interativa.
+- `packages/core`: Domain models, `WorkflowEngine`, `PromptBuilder`, `MemoryEventBus` (zero LLM coupling).
+- `packages/capability-resolver`: Automatic Skill and MCP resolution via YAML rules, caching, and pre-flight validation.
+- `packages/context`: `ContextManager`, `BudgetManager`, `ContextCompressor`, `FileSelectionEngine`, and telemetry.
+- `packages/planner`: Breaks features into epics, tasks, dependencies, priorities, and roadmaps.
+- `packages/runner`: `TaskRunner` and disk-backed `StateManager` (`backlog → running → done | failed → review`).
+- `packages/providers/*`: Swappable provider adapters (`antigravity-provider`, `mock-provider`).
+- `packages/agents/*`: Specialized agents (`PlannerAgent`, `DeveloperAgent`, `BaseAgent`).
+- `packages/plugins/*`: `Validator` (`lint + test + build`), `GitManager`, and `SQLiteStorage`.
+- `packages/cli` & `apps/cli`: Main CLI (`delamain`) and interactive TUI.
 - `apps/dashboard`: Dashboard API (Fastify).
 
-## Documentação
+## Documentation
 
-Consulte [docs/index.md](docs/index.md) e [docs/capability-resolver.md](docs/capability-resolver.md).
+See [docs/index.md](docs/index.md) and [docs/capability-resolver.md](docs/capability-resolver.md).
 
-## Licença
+## License
 
-MIT License — veja [LICENSE](LICENSE).
+MIT License — see [LICENSE](LICENSE).
