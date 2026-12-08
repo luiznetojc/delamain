@@ -11,8 +11,8 @@ describe('ConfigResolver', () => {
 
     vi.spyOn(fs, 'existsSync').mockImplementation((path) => true);
     vi.spyOn(fs, 'readFileSync').mockImplementation((path: any) => {
-      if (path === '/global/config.yaml') return 'provider: globalProvider\\nversion: 1.0';
-      if (path === '/local/config.yaml') return 'provider: localProvider\\n';
+      if (path === '/global/config.yaml') return 'provider: globalProvider\nversion: 1.0';
+      if (path === '/local/config.yaml') return 'provider: localProvider\n';
       return '';
     });
 

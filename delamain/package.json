@@ -6,6 +6,7 @@
   "scripts": {
     "build": "pnpm -r build",
     "test": "vitest run",
+    "bench": "vitest run benchmarks/delamain.bench.test.ts",
     "lint": "eslint .",
     "format": "prettier --write ."
   },

@@ -1,45 +1,45 @@
-# AI Development Platform - Prompt Mestre
+# Delamain — AI Development Platform
 
-Uma plataforma completa para orquestrar agentes de IA no desenvolvimento de projetos de software de forma modular, com Clean Architecture.
+Monorepo TypeScript (`pnpm`) do **Delamain**, uma plataforma modular e agnóstica a provedores para orquestração de agentes de IA em engenharia de software (Clean Architecture + Ports & Adapters).
 
-## Características
+> Para a visão completa, arquitetura, mecanismos de remediação e tabela de benchmarks, consulte o [README principal na raiz do repositório](../README.md).
 
-- 🤖 Agnóstico a Modelos: Suporta Antigravity, Claude, OpenAI Codex, Gemini, etc.
-- 🧩 Arquitetura de Plugins (Hexagonal/Ports and Adapters).
-- 🔄 Motor de Workflow via YAML.
-- 🧠 Memória Persistente e Gerenciamento Inteligente de Contexto.
-- 🔌 Orientado a Eventos.
+## Setup Rápido
 
-## Estrutura do Monorepo (pnpm)
+```bash
+# 1. Instalar dependências (Node >= 20, pnpm >= 9)
+pnpm install
 
-- `packages/core`: Lógica de Domínio e Orquestração (Zero dependências de implementações concretas).
-- `packages/providers/*`: Adaptadores para APIs de IAs.
-- `packages/agents/*`: Agentes especializados (Planner, Developer, Reviewer, etc).
-- `packages/plugins/*`: Funcionalidades como Validator, GitManager, Storage.
-- `apps/cli`: Interface de linha de comando.
+# 2. Compilar todos os pacotes
+pnpm run build
+
+# 3. Rodar testes automatizados (Vitest)
+pnpm run test
+
+# 4. Rodar benchmarks reproduzíveis
+pnpm run bench
+
+# 5. Diagnosticar ambiente via CLI
+node packages/cli/dist/index.js doctor
+```
+
+## Estrutura do Monorepo
+
+- `packages/core`: Domínio, `WorkflowEngine`, `PromptBuilder`, `MemoryEventBus` (zero acoplamento a LLMs).
+- `packages/capability-resolver`: Resolução automática de Skills e MCPs via regras YAML, cache e validação.
+- `packages/context`: `ContextManager`, `BudgetManager`, `ContextCompressor`, `FileSelectionEngine` e telemetria.
+- `packages/planner`: Quebra de features em épicos, tasks, dependências, prioridades e roadmap.
+- `packages/runner`: `TaskRunner` e `StateManager` (`backlog → running → done | failed → review`).
+- `packages/providers/*`: Adaptadores intercambiáveis de provedores (`antigravity-provider`, `mock-provider`).
+- `packages/agents/*`: Agentes especializados (`PlannerAgent`, `DeveloperAgent`, `BaseAgent`).
+- `packages/plugins/*`: `Validator` (`lint + test + build`), `GitManager` e `SQLiteStorage`.
+- `packages/cli` e `apps/cli`: CLI principal (`delamain`) e TUI interativa.
 - `apps/dashboard`: Dashboard API (Fastify).
-
-## Como Executar
-
-1. Instale as dependências:
-   ```bash
-   pnpm install
-   ```
-
-2. Realize o build:
-   ```bash
-   pnpm run build
-   ```
-
-3. Inicie o dashboard ou use a CLI:
-   ```bash
-   cd apps/dashboard && pnpm run dev
-   ```
 
 ## Documentação
 
-Consulte a pasta `/docs` para visualizar manuais completos sobre como criar Providers, Agents, e rodar o Workflow.
+Consulte [docs/index.md](docs/index.md) e [docs/capability-resolver.md](docs/capability-resolver.md).
 
 ## Licença
 
-MIT License.
+MIT License — veja [LICENSE](LICENSE).
