@@ -1,0 +1,30 @@
+{
+  "name": "@delamain/cli",
+  "version": "1.0.0",
+  "type": "module",
+  "bin": {
+    "platform": "dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc"
+  },
+  "dependencies": {
+    "@delamain/core": "workspace:*",
+    "@delamain/planner": "workspace:*",
+    "chalk": "^6.0.0",
+    "cli-progress": "^3.12.0",
+    "commander": "^12.1.0",
+    "eventemitter3": "^5.0.4",
+    "ink": "^7.1.1",
+    "ora": "^9.4.1",
+    "react": "^19.2.8",
+    "zustand": "^5.0.14"
+  },
+  "devDependencies": {
+    "@types/cli-progress": "^3.11.6",
+    "@types/ink-testing-library": "^1.0.4",
+    "@types/react": "^19.2.17",
+    "ink-testing-library": "^4.0.0",
+    "typescript": "^5.4.5"
+  }
+}

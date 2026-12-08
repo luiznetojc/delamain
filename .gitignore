@@ -1,0 +1,11 @@
+# Pastas do Agent / IA
+.gemini/
+.ai-platform/
+
+# Dependências Node
+node_modules/
+.pnpm-store/
+
+# Builds
+dist/
+build/

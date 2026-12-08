@@ -1,0 +1,9 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+  - "packages/providers/*"
+  - "packages/agents/*"
+  - "packages/plugins/*"
+allowBuilds:
+  esbuild: set this to true or false
+  sqlite3: set this to true or false
