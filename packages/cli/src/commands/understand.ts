@@ -9,7 +9,7 @@ export function createUnderstandCommand() {
   return new Command('understand')
     .description('Understand the repository and build a knowledge base')
     .action(async () => {
-      const spinner = ora('Analisando o projeto local...').start();
+      const spinner = ora('Analyzing the local project...').start();
       try {
         const rootPath = process.cwd();
         const pkgPath = path.join(rootPath, 'package.json');
@@ -35,7 +35,7 @@ export function createUnderstandCommand() {
 
         spinner.succeed(pc.green('Memory context written to .ai-platform/knowledge/architecture.md!'));
       } catch (error: any) {
-        spinner.fail(pc.red('Falha ao processar o entendimento do projeto.'));
+        spinner.fail(pc.red('Failed to build project understanding.'));
         console.error(pc.red(`Detalhes: ${error.message}`));
       }
     });

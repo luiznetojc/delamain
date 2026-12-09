@@ -10,12 +10,12 @@ export function createFeatureCommand() {
     .argument('<description...>', 'Feature description')
     .action(async (descriptionArgs: string[]) => {
       const description = descriptionArgs.join(' ');
-      console.log(pc.cyan('Iniciando o Planning Engine...'));
+      console.log(pc.cyan('Starting the Planning Engine...'));
       
       try {
         const provider = new AntigravityProvider();
         
-        // Wrapper LLMClient para o Planning Engine
+        // LLMClient wrapper for the Planning Engine
         const llmClient = {
           generateText: async (prompt: string) => {
             const result = await provider.execute(prompt, undefined, (chunk) => {
@@ -40,8 +40,8 @@ export function createFeatureCommand() {
         const result = await engine.planFeature({
           title: description.substring(0, 50),
           description: description,
-          context: 'Projeto atual',
-          objective: 'Implementar a funcionalidade solicitada',
+          context: 'Current project',
+          objective: 'Implement the requested feature',
           constraints: 'No specific constraints',
           onProgress: (msg) => {
             console.log(pc.blue(`\n▶ ${msg}`));
@@ -51,8 +51,8 @@ export function createFeatureCommand() {
         console.log(pc.green(`\n✔ Planning complete! ${result.tasks.length} tasks and ${result.epics.length} epics added to the backlog.`));
         
       } catch (error: any) {
-        console.error(pc.red('\n✖ Falha ao planejar a funcionalidade.'));
-        console.error(pc.red(`Detalhes: ${error.message}`));
+        console.error(pc.red('\n✖ Failed to plan the feature.'));
+        console.error(pc.red(`Details: ${error.message}`));
         process.exit(1);
       }
     });

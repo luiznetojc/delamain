@@ -208,8 +208,43 @@ workflow: [Planner, Developer, Reviewer, Tester, Documenter]
 | `WorkflowEngine` | A failing agent stops the pipeline and emits `WorkflowFailed`, so later stages never run on broken state. |
 | `StateManager` | Disk-backed state machine (`backlog → running → done`). Failed tasks are quarantined in `failed/` and can move to `review/`, or be controlled with `pause`/`resume`. |
 | `CapabilityValidator` | Pre-flight check of required skills, transitive dependencies, and MCPs. A failure emits `CapabilityValidationFailed` with remediation commands. |
-| `Validator` plugin | `lint && test && build` must pass before `GitManager` makes a per-task commit. |
+| `Validator` plugin | Runs `lint && test && build` as a quality gate. **Not yet wired into `TaskRunner`**: today `dlm-flow run` commits each finished task without running it (see [end-to-end run](#end-to-end-run-with-antigravity-agy)). |
 | `BudgetManager` | Per-role token budgets (Planner 15%, Architect 20%, Backend 35%, Reviewer 15%, Tester 15%) with a 10% emergency reserve. |
+
+### End-to-end run with Antigravity (`agy`)
+
+This is a real run, not a mock. The example project [`packages/harness/examples/ts-project`](packages/harness/examples/ts-project) was copied into a disposable git repo and driven by `agy` 1.5.25 through the default `AntigravityProvider`.
+
+```bash
+dlm-flow init
+dlm-flow feature "Add optional percentage discount support to calculateInvoiceTotalCents in src/invoice.ts: \
+  a discountBps parameter applied to the subtotal before tax, validated to 0..10000, with unit tests in test/invoice.test.ts"
+dlm-flow plan "Pre-tax percentage discount (discountBps) for calculateInvoiceTotalCents"
+dlm-flow run    # executed through the same TaskRunner, headless
+```
+
+| Step | Wall time | Outcome |
+| --- | --- | --- |
+| `feature`: 10-stage planning pipeline (analyze → epics → tasks → dependencies → priorities → acceptance criteria → schedule → roadmap → validate → save) | 143 s | 1 epic, 2 tasks with concrete acceptance criteria, `TASK-002 → TASK-001` dependency, correct affected files |
+| `plan`: architectural design doc | 107 s | 311-line `.ai-platform/docs/plan.md` (API, order of operations, worked examples, compatibility matrix) |
+| `run` TASK-001: implement `discountBps` | 98.7 s | `src/invoice.ts` +17/−4, tests added; task → `done/`, auto-commit |
+| `run` TASK-002: discount test suite | 114.9 s | `test/invoice.test.ts` expanded; task → `done/`, auto-commit |
+| **Total** | **~7.7 min** | |
+
+Verification after the run, done outside Delamain:
+
+| Check | Result |
+| --- | --- |
+| `npm test` in the target project | **10/10 passing** (the project started with 2 tests) |
+| `npm run typecheck` | passing |
+| Independent spot-checks (back-compat, 10% off + 10% tax = 2970, 100% off = 0, invalid inputs `-1`, `10001`, `NaN`, `Infinity` throw) | **8/8 passing** |
+| Git history | one commit per task (`chore: finish task TASK-00N.md`) |
+
+What this run showed:
+
+- **No quality gate before commit.** The runner marks a task `done` and commits as soon as the provider exits with code 0. The code was correct this time, but only the manual checks above proved it.
+- **No rules, no capabilities.** With no `.ai-platform/capabilities/rules.yaml`, the Capability Resolver selected no skills and no MCPs (`Skills=[]`).
+- **Model time dominates.** Each step costs about 100–145 s of `agy` time, compared with microseconds of Delamain overhead (see [Benchmarks](#benchmarks)).
 
 ### Adding a provider
 

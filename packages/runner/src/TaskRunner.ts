@@ -33,14 +33,14 @@ export class TaskRunner {
       const resolver = createCapabilityResolver();
       
       if (!onChunk) {
-        console.log(`\nAnalisando task ${nextTask} com Capability Resolver...`);
+        console.log(`\nAnalyzing task ${nextTask} with the Capability Resolver...`);
       }
       
       // We create a dummy Task object to satisfy the resolver interface
       const taskObj = {
         id: nextTask,
         title: nextTask,
-        objective: 'Executar tarefa',
+        objective: 'Execute task',
         description: taskContent,
         acceptanceCriteria: [],
         dependencies: [],
@@ -58,7 +58,7 @@ export class TaskRunner {
       const plan = await resolver.resolve(taskObj, this.config.workspaceRoot);
       
       if (!onChunk) {
-        console.log(`Plan resolvido: Agent=${plan.task.agent}, Skills=[${plan.skills.join(', ')}], MCPs=[${plan.mcps.join(', ')}]`);
+        console.log(`Resolved plan: Agent=${plan.task.agent}, Skills=[${plan.skills.join(', ')}], MCPs=[${plan.mcps.join(', ')}]`);
         console.log(`Starting resolution with Antigravity CLI...`);
       }
       
@@ -70,7 +70,7 @@ export class TaskRunner {
       // Plugin: Auto-commit
       try {
         await this.gitManager.commit(this.config.workspaceRoot, `chore: finish task ${nextTask}\n\nPlan: ${plan.justification}`);
-        if (!onChunk) console.log(`Git auto-commit executado para a task ${nextTask}.`);
+        if (!onChunk) console.log(`Git auto-commit created for task ${nextTask}.`);
       } catch (gitErr) {
         // ignore if not a git repo or no changes
       }

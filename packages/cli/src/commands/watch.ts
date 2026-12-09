@@ -5,7 +5,7 @@ import pc from 'picocolors';
 export async function watch() {
   const backlogDir = path.join(process.cwd(), '.ai-platform', 'backlog');
   
-  console.log(pc.cyan('Iniciando o modo watch... Pressione Ctrl+C para sair.'));
+  console.log(pc.cyan('Starting watch mode... Press Ctrl+C to exit.'));
   
   setInterval(async () => {
     try {

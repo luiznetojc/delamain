@@ -11,12 +11,14 @@
 ### Added
 - Harness benchmark suite (`packages/harness/benchmarks/harness.bench.mjs`). Root scripts `pnpm test` and `pnpm bench` now run both halves of the repo.
 - Regression test for `dlm-flow init` config generation.
+- README section with a real end-to-end run against Antigravity (`agy`): planning, design doc, task execution, and independent verification.
 
 ### Fixed
 - Orchestrator build failure on a fresh clone: three packages imported the old `@prompt-mestre/core` name.
 - `dlm-flow init` wrote literal `\n` sequences into `config.yaml`, which corrupted the `provider` value.
 - Harness `test` script failed on Node < 22.18 because `.ts` tests were loaded without `--experimental-strip-types`.
 - Benchmark output used the machine's locale for number formatting; it is now always `en-US`.
+- README no longer claims the `Validator` quality gate runs before `dlm-flow run` commits; the end-to-end run showed it is not wired into `TaskRunner` yet.
 - Harness docs: corrected handoff flags (`--completed`, `--pending`, `--next`), stage IDs, and artifact paths.
 
 ## [1.0.0] - 2026-07-28
