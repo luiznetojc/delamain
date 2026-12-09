@@ -1,0 +1,29 @@
+{
+  "name": "@delamain/orchestrator-cli",
+  "version": "1.0.0",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "bin": {
+    "dlm-flow": "./dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "test": "vitest run",
+    "lint": "eslint src --ext .ts"
+  },
+  "dependencies": {
+    "@delamain/core": "workspace:*",
+    "@delamain/config": "workspace:*",
+    "@delamain/runner": "workspace:*",
+    "@delamain/shared": "workspace:*",
+    "@delamain/antigravity-provider": "workspace:*",
+    "@delamain/dashboard": "workspace:*",
+    "@delamain/planner": "workspace:*",
+    "commander": "^12.1.0",
+    "ora": "^9.4.1",
+    "picocolors": "^1.1.1"
+  },
+  "devDependencies": {
+    "typescript": "^5.4.5"
+  }
+}

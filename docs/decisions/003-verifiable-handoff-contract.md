@@ -13,8 +13,8 @@ When switching a task in progress from **Claude Code** to **Codex CLI** (or **An
 ## Decision
 
 1. **Dual-Artifact Verifiable Handoff (`schemas/handoff.schema.json` v1.0):**
-   - `.ai-harness/state/handoffs/latest.json`: Machine-verifiable JSON contract containing task objective, requirements, plan, completed/pending stages, `gitState` (`branch`, `commitSha`, `worktreePath`, `isDirty`, `modifiedFiles`, `diffStatHash`), `relevantFiles` with SHA-256 digests, `validationResults` with exit codes, and `nextActions`.
-   - `.ai-harness/state/handoffs/HANDOFF-LATEST.md`: Portable human- and agent-readable Markdown summary with an explicit **Verification Checklist for Receiving Agent**.
+   - `.ai-harness-state/handoffs/latest.json`: Machine-verifiable JSON contract containing task objective, requirements, plan, completed/pending stages, `gitState` (`branch`, `commitSha`, `worktreePath`, `isDirty`, `modifiedFiles`, `diffStatHash`), `relevantFiles` with SHA-256 digests, `validationResults` with exit codes, and `nextActions`.
+   - `.ai-harness-state/handoffs/HANDOFF-LATEST.md`: Portable human- and agent-readable Markdown summary with an explicit **Verification Checklist for Receiving Agent**.
 2. **Active Discrepancy Detection (`dlm handoff verify`):**
    - Never trust the handoff summary blindly.
    - Compare persisted `gitState.branch` and `gitState.commitSha` against live `git status` and `git rev-parse HEAD`.

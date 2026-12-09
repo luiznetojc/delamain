@@ -1,11 +1,10 @@
 {
-  "name": "delamain-harness",
+  "name": "@delamain/harness",
   "version": "0.1.0",
   "description": "Delamain (dlm) — Reusable, portable, observable AI Development Harness for Claude Code, Codex, Antigravity (agy), and Orca",
   "type": "module",
   "bin": {
-    "dlm": "./dist/cli/bin.js",
-    "delamain": "./dist/cli/bin.js"
+    "dlm": "./dist/cli/bin.js"
   },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -22,8 +21,9 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.build.json && tsc --noEmit",
-    "test": "npm run build && node --no-warnings --test 'tests/**/*.test.ts'",
-    "dlm": "node ./dist/cli/bin.js"
+    "test": "tsc -p tsconfig.build.json && node --no-warnings --experimental-strip-types --test 'tests/**/*.test.ts'",
+    "dlm": "node ./dist/cli/bin.js",
+    "bench": "tsc -p tsconfig.build.json && node --no-warnings benchmarks/harness.bench.mjs"
   },
   "engines": {
     "node": ">=22.5.0"

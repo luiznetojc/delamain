@@ -11,3 +11,8 @@ coverage/
 .env
 .env.*
 !.env.example
+
+# pnpm / orchestrator workspace state
+.pnpm-store/
+build/
+.ai-platform/
