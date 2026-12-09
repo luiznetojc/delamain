@@ -56,7 +56,7 @@ pnpm bench          # both benchmark suites, see below
 | `pnpm bench:orchestrator` | `benchmarks/delamain.bench.test.ts` |
 | `pnpm bench:harness` | `packages/harness/benchmarks/harness.bench.mjs` |
 
-Current status: **33 tests passing**: 15 Vitest tests in 7 files, plus 18 `node:test` tests in 6 suites. That includes end-to-end CLI tests that run against real temporary git repositories.
+Current status: **40 tests passing**: 22 Vitest tests in 8 files, plus 18 `node:test` tests in 6 suites. That includes end-to-end CLI tests that run against real temporary git repositories.
 
 The examples below call the two CLIs as `dlm` and `dlm-flow`. During development, point those names at your build:
 
@@ -208,7 +208,7 @@ workflow: [Planner, Developer, Reviewer, Tester, Documenter]
 | `WorkflowEngine` | A failing agent stops the pipeline and emits `WorkflowFailed`, so later stages never run on broken state. |
 | `StateManager` | Disk-backed state machine (`backlog → running → done`). Failed tasks are quarantined in `failed/` and can move to `review/`, or be controlled with `pause`/`resume`. |
 | `CapabilityValidator` | Pre-flight check of required skills, transitive dependencies, and MCPs. A failure emits `CapabilityValidationFailed` with remediation commands. |
-| `Validator` plugin | Runs `lint && test && build` as a quality gate. **Not yet wired into `TaskRunner`**: today `dlm-flow run` commits each finished task without running it (see [end-to-end run](#end-to-end-run-with-antigravity-agy)). |
+| `Validator` gate | After each task, `TaskRunner` runs the project's own `lint`, `typecheck`, `test`, and `build` scripts (only the ones defined; npm, pnpm, or yarn is detected from the lockfile). If a script fails, the task goes to `failed/` and nothing is committed. The agent's changes stay in the working tree for review, and the output is written to `.ai-platform/logs/<TASK>.validation.log`. |
 | `BudgetManager` | Per-role token budgets (Planner 15%, Architect 20%, Backend 35%, Reviewer 15%, Tester 15%) with a 10% emergency reserve. |
 
 ### End-to-end run with Antigravity (`agy`)
@@ -242,7 +242,7 @@ Verification after the run, done outside Delamain:
 
 What this run showed:
 
-- **No quality gate before commit.** The runner marks a task `done` and commits as soon as the provider exits with code 0. The code was correct this time, but only the manual checks above proved it.
+- **No quality gate before commit (now fixed).** At the time of this run, the runner marked a task `done` and committed as soon as the provider exited with code 0. The code was correct, but only the manual checks above proved it. The runner now runs the project's own quality gate before every commit (see [Guardrails](#guardrails)). A follow-up task on the same project (`formatInvoiceTotal`, 98.4 s) went through the new gate with real `agy` (`npm run typecheck` ✓ → `npm run test` 16/16 ✓ → `npm run build` ✓) and was committed only after all three passed.
 - **No rules, no capabilities.** With no `.ai-platform/capabilities/rules.yaml`, the Capability Resolver selected no skills and no MCPs (`Skills=[]`).
 - **Model time dominates.** Each step costs about 100–145 s of `agy` time, compared with microseconds of Delamain overhead (see [Benchmarks](#benchmarks)).
 

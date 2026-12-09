@@ -18,7 +18,9 @@
 - `dlm-flow init` wrote literal `\n` sequences into `config.yaml`, which corrupted the `provider` value.
 - Harness `test` script failed on Node < 22.18 because `.ts` tests were loaded without `--experimental-strip-types`.
 - Benchmark output used the machine's locale for number formatting; it is now always `en-US`.
-- README no longer claims the `Validator` quality gate runs before `dlm-flow run` commits; the end-to-end run showed it is not wired into `TaskRunner` yet.
+- `dlm-flow run` committed every task without validating it. `TaskRunner` now runs the project's `lint`/`typecheck`/`test`/`build` scripts before marking a task done; on failure the task is quarantined in `failed/`, nothing is committed, and the log goes to `.ai-platform/logs/`.
+- `Validator` always ran `pnpm run lint && pnpm run test && pnpm run build`, which failed on any npm or yarn project and on any project without a `lint` script. It now detects the package manager and runs only the scripts that exist.
+- `GitManager` built shell command strings from task names and commit messages (command injection risk). It now calls `git` with an argument array.
 - Harness docs: corrected handoff flags (`--completed`, `--pending`, `--next`), stage IDs, and artifact paths.
 
 ## [1.0.0] - 2026-07-28

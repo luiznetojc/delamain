@@ -13,7 +13,8 @@
     "@delamain/antigravity-provider": "workspace:*",
     "@delamain/capability-resolver": "workspace:*",
     "@delamain/base-agent": "workspace:*",
-    "@delamain/git-manager": "workspace:*"
+    "@delamain/git-manager": "workspace:*",
+    "@delamain/validator": "workspace:*"
   },
   "devDependencies": {
     "typescript": "^5.4.5"

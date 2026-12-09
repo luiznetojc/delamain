@@ -1,18 +1,21 @@
-import { exec } from 'child_process';
+import { execFile } from 'child_process';
 import { promisify } from 'util';
 
-const execAsync = promisify(exec);
+const execFileAsync = promisify(execFile);
 
+// All git calls pass arguments as an array (no shell), so task names, commit
+// messages, and branch names can never be interpreted as shell syntax.
 export class GitManager {
   async commit(projectPath: string, message: string): Promise<void> {
-    await execAsync(`git add . && git commit -m "${message}"`, { cwd: projectPath });
+    await execFileAsync('git', ['add', '.'], { cwd: projectPath });
+    await execFileAsync('git', ['commit', '-m', message], { cwd: projectPath });
   }
 
   async createBranch(projectPath: string, branchName: string): Promise<void> {
-    await execAsync(`git checkout -b ${branchName}`, { cwd: projectPath });
+    await execFileAsync('git', ['checkout', '-b', branchName], { cwd: projectPath });
   }
 
   async rollback(projectPath: string): Promise<void> {
-    await execAsync('git reset --hard HEAD', { cwd: projectPath });
+    await execFileAsync('git', ['reset', '--hard', 'HEAD'], { cwd: projectPath });
   }
 }

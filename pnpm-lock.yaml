@@ -316,6 +316,9 @@ importers:
       '@delamain/git-manager':
         specifier: workspace:*
         version: link:../plugins/git-manager
+      '@delamain/validator':
+        specifier: workspace:*
+        version: link:../plugins/validator
     devDependencies:
       typescript:
         specifier: ^5.4.5
