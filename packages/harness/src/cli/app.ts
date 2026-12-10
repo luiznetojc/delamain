@@ -50,6 +50,8 @@ export class DelamainCliApp {
       switch (cmd) {
         case "init":
           return this.handleInit(cwd, flags, jsonMode);
+        case "install":
+          return this.handleInstall(cwd, positionals.slice(1), flags, jsonMode);
         case "sync":
           return this.handleSync(cwd, flags, jsonMode);
         case "doctor":
@@ -103,6 +105,41 @@ export class DelamainCliApp {
       `  Runtimes:  ${res.manifest.runtimes.join(", ")}`
     ].join("\n");
 
+    return this.ok(jsonMode, res, text);
+  }
+
+  private handleInstall(
+    cwd: string,
+    args: string[],
+    flags: Record<string, string | boolean>,
+    jsonMode: boolean
+  ): CliExecutionResult {
+    const runtimes = args.flatMap((a) => splitCsvFlag(a)) as Array<RuntimeId | "all">;
+    if (runtimes.length === 0) {
+      return this.fail(jsonMode, "Usage: dlm install <claude-code|codex|agy|all> [...more] [--profile <id>]");
+    }
+    const res = this.installer.install({
+      workspaceRoot: cwd,
+      runtimes,
+      profile: typeof flags.profile === "string" ? (flags.profile as ProfileId) : undefined,
+      projectName: typeof flags.name === "string" ? flags.name : undefined
+    });
+    const projected: Record<RuntimeId, string> = {
+      "claude-code": "CLAUDE.md, .claude/skills/, .claude/settings.json (hooks)",
+      codex: "AGENTS.md, .agents/skills/, .codex/config.toml, .codex/hooks.json",
+      agy: ".gemini/skills/, .gemini/rules/, .gemini/settings.json"
+    };
+    const text = [
+      res.initialized
+        ? `Installed Delamain harness in ${cwd}`
+        : `Updated Delamain harness in ${cwd}`,
+      `  Added runtimes:   ${res.addedRuntimes.length > 0 ? res.addedRuntimes.join(", ") : "none (already installed)"}`,
+      `  Active runtimes:  ${res.runtimes.join(", ")}`,
+      ...res.addedRuntimes.map((r) => `  ${r.padEnd(12)} -> ${projected[r]}`),
+      `  Skills:           ${res.sync.syncedSkills.join(", ")}`,
+      `  Workflows:        ${res.sync.syncedWorkflows.join(", ")}`,
+      `Next: 'dlm doctor' to verify runtime capabilities, 'dlm validate' to check the setup.`
+    ].join("\n");
     return this.ok(jsonMode, res, text);
   }
 
@@ -994,6 +1031,7 @@ export class DelamainCliApp {
       "Usage: dlm <command> [options]",
       "",
       "Core Commands:",
+      "  dlm install <claude-code|codex|agy|all>               Install the harness for one or more runtimes",
       "  dlm init [--profile dotnet|node|typescript|minimal]   Initialize harness in a project",
       "  dlm sync [--runtime claude-code|codex|agy]            Idempotently sync skills, workflows, and configs",
       "  dlm doctor [--json]                                   Inspect runtime capabilities (declared/detected/verified)",

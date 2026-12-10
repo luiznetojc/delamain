@@ -13,6 +13,7 @@ import type {
   RuntimeCapabilitiesMap,
   RuntimeDoctorReport
 } from "./types.js";
+import { syncAgentsMd } from "./agents-md.js";
 
 export class AgyAdapter implements RuntimeAdapter {
   public readonly runtimeId = "agy" as const;
@@ -133,9 +134,11 @@ export class AgyAdapter implements RuntimeAdapter {
   syncProject(
     workspaceRoot: string,
     manifest: HarnessManifest,
-    _catalog: HarnessCatalog
+    catalog: HarnessCatalog
   ): ManagedFileEntry[] {
-    const managedFiles: ManagedFileEntry[] = [];
+    // agy discovers instructions from AGENTS.md, so it needs the managed section even
+    // when Codex is not enabled.
+    const managedFiles: ManagedFileEntry[] = [syncAgentsMd(workspaceRoot, manifest, catalog, "agy")];
     const hooksRel = ".agents/hooks.json";
     const hooksAbs = resolveSafeWorkspacePath(workspaceRoot, hooksRel);
     fs.mkdirSync(path.dirname(hooksAbs), { recursive: true });

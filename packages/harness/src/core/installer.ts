@@ -66,6 +66,24 @@ export interface SyncResult {
   changedFiles: string[];
 }
 
+export const INSTALLABLE_RUNTIMES: readonly RuntimeId[] = ["claude-code", "codex", "agy"];
+
+export interface InstallOptions {
+  workspaceRoot: string;
+  /** Runtimes to add; "all" expands to every installable runtime. */
+  runtimes: Array<RuntimeId | "all">;
+  /** Only used when the repository has no harness yet. */
+  profile?: ProfileId;
+  projectName?: string;
+}
+
+export interface InstallResult {
+  initialized: boolean;
+  addedRuntimes: RuntimeId[];
+  runtimes: RuntimeId[];
+  sync: SyncResult;
+}
+
 export class HarnessInstaller {
   public readonly catalog: HarnessCatalog;
   public readonly adapters: RuntimeAdapterRegistry;
@@ -74,6 +92,47 @@ export class HarnessInstaller {
   constructor(catalog?: HarnessCatalog, adapters?: RuntimeAdapterRegistry) {
     this.catalog = catalog ?? new HarnessCatalog();
     this.adapters = adapters ?? new RuntimeAdapterRegistry();
+  }
+
+  /**
+   * Per-runtime installer: bootstraps the harness for the requested runtimes, or adds
+   * them to an existing manifest (preserving all other settings) and re-syncs.
+   */
+  install(options: InstallOptions): InstallResult {
+    const workspaceRoot = path.resolve(options.workspaceRoot);
+    const requested = [
+      ...new Set(options.runtimes.flatMap((r) => (r === "all" ? [...INSTALLABLE_RUNTIMES] : [r])))
+    ];
+    if (requested.length === 0) {
+      throw new Error(`No runtime given. Choose from: ${INSTALLABLE_RUNTIMES.join(", ")}, all`);
+    }
+    const unknown = requested.filter((r) => !INSTALLABLE_RUNTIMES.includes(r));
+    if (unknown.length > 0) {
+      throw new Error(
+        `Unknown runtime(s): ${unknown.join(", ")}. Choose from: ${INSTALLABLE_RUNTIMES.join(", ")}, all`
+      );
+    }
+
+    const manifestAbs = resolveSafeWorkspacePath(workspaceRoot, MANIFEST_RELATIVE_PATH);
+    if (!fs.existsSync(manifestAbs)) {
+      const res = this.init({
+        workspaceRoot,
+        profile: options.profile,
+        projectName: options.projectName,
+        runtimes: requested
+      });
+      const sync = this.sync({ workspaceRoot });
+      return { initialized: true, addedRuntimes: requested, runtimes: res.manifest.runtimes, sync };
+    }
+
+    const manifest = readManifest(workspaceRoot);
+    const addedRuntimes = requested.filter((r) => !manifest.runtimes.includes(r));
+    if (addedRuntimes.length > 0) {
+      manifest.runtimes = [...manifest.runtimes, ...addedRuntimes];
+      writeManifest(workspaceRoot, manifest);
+    }
+    const sync = this.sync({ workspaceRoot });
+    return { initialized: false, addedRuntimes, runtimes: manifest.runtimes, sync };
   }
 
   init(options: InitOptions): InitResult {
