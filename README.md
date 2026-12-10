@@ -76,7 +76,7 @@ pnpm bench          # both benchmark suites, see below
 | `pnpm bench:orchestrator` | `benchmarks/delamain.bench.test.ts` |
 | `pnpm bench:harness` | `packages/harness/benchmarks/harness.bench.mjs` |
 
-Current status: **40 tests passing**: 22 Vitest tests in 8 files, plus 18 `node:test` tests in 6 suites. That includes end-to-end CLI tests that run against real temporary git repositories.
+Current status: **44 tests passing**: 22 Vitest tests in 8 files, plus 22 `node:test` tests. That includes end-to-end CLI tests that run against real temporary git repositories.
 
 The examples below call the two CLIs as `dlm` and `dlm-flow`. During development, point those names at your build:
 
@@ -292,9 +292,42 @@ See [`packages/providers/mock-provider`](packages/providers/mock-provider) for a
 
 ---
 
+## Delivery quality & token efficiency
+
+Speed of the orchestration code says little about whether agents *deliver*. This eval gives the **same coding tasks** to the same agent, with and without the harness, and scores what comes back.
+
+**Setup** ([`evals/quality`](evals/quality)):
+
+- **Agent:** Antigravity CLI (`agy` 1.5.25) in print mode, one fresh git repo per run.
+- **Fixture:** the TypeScript project in [`packages/harness/examples/ts-project`](packages/harness/examples/ts-project).
+- **Tasks:** 3 fully specified feature tasks: a pre-tax discount, locale-independent currency formatting, and exact installment splitting.
+- **Repetitions:** 2 per task and arm, with arms interleaved so provider drift hits them equally.
+- **Arms:**
+  - `baseline`: the agent alone.
+  - `harness-v1`: after `dlm install agy`, using the original instruction template.
+  - `harness-lean`: after `dlm install agy`, using the current template.
+- **Quality:** **hidden acceptance tests** (13 in total, validated against a reference solution) are copied in *after* the agent finishes. The project's own tests and typecheck must also pass, and every file the agent touched outside the task's scope is counted.
+- **Efficiency:** read from `agy --output-format json` (tokens, thinking, cache reads, duration).
+
+| Arm | Runs | Hidden acceptance tests | Project tests + typecheck | Tests written | Out-of-scope files | Context processed¹ | Output + thinking | Time to deliver (median) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| baseline | 6 | **100%** (6/6 runs) | 100% | 4.7 | 0 | 214k | 5.0k | 50 s |
+| harness-v1 | 6 | **100%** | 100% | 5.5 | 0 | 453k (+111%) | 10.9k | 95 s (+90%) |
+| **harness-lean** (current) | 6 | **100%** | 100% | 4.7 | 0 | **241k (+12%)** | **6.1k** | **52 s (+5%)** |
+
+¹ Fresh input tokens plus prompt-cache reads, which is what the model actually reads. Raw `input+output` totals swing widely between identical runs depending on cache state (18k to 56k across baseline runs), so they are not used for comparison.
+
+**What we learned**
+
+- **The eval found a real cost problem, and fixing it was measurable.** The v1 instructions made the agent run `dlm handoff verify`, `dlm workflow show`, and `dlm validate` on *every* task. That doubled context and time without improving quality. The current template verifies a handoff only when one exists and names the project's validation commands directly. That cut **47% of context and 45% of time versus v1**, and the 100% acceptance rate held.
+- **On small, fully specified tasks the agent already delivers perfectly on its own.** Every arm passed every hidden test, so here the harness costs about +12% context and +5% time and buys consistency: the same rules, skills, and validation commands in every runtime. These tasks cannot show a quality *gain*. Measuring that needs harder or underspecified tasks, which the eval is built to take (add a `tasks/<id>.json` plus a hidden test).
+- **Time is dominated by the model.** Two runs, one per arm, stalled on the provider side; `agy` itself reported 27 and 90 minutes. That is why time is reported as a median.
+
+Reproduce it with `pnpm build && node evals/quality/run.mjs --reps 2`, then summarize with `node evals/quality/summarize.mjs evals/quality/results/<file>.json`. Raw per-run results, including token breakdowns and changed files, are in [`evals/quality/results/`](evals/quality/results).
+
 ## Benchmarks
 
-Both suites are reproducible with `pnpm bench`. They measure **Delamain's own overhead**: orchestration, validation, persistence. LLM latency is excluded, and in real runs it dominates by several orders of magnitude.
+Micro-benchmarks of Delamain's own overhead, reproducible with `pnpm bench`. They measure orchestration, validation, persistence. LLM latency is excluded, and in real runs it dominates by several orders of magnitude.
 
 **Environment:** Apple M1 Max · macOS 27.2 · Node.js v22.17.1 · Vitest 1.6.1 · 2026-12-09
 
