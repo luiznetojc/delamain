@@ -1,0 +1,22 @@
+{
+  "name": "@delamain/runner",
+  "version": "1.0.0",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "test": "vitest run",
+    "lint": "eslint src --ext .ts"
+  },
+  "dependencies": {
+    "@delamain/core": "workspace:*",
+    "@delamain/antigravity-provider": "workspace:*",
+    "@delamain/capability-resolver": "workspace:*",
+    "@delamain/base-agent": "workspace:*",
+    "@delamain/git-manager": "workspace:*",
+    "@delamain/validator": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "^5.4.5"
+  }
+}

@@ -1,39 +1,34 @@
 {
-  "name": "delamain-harness",
-  "version": "0.1.0",
-  "description": "Delamain (dlm) — Reusable, portable, observable AI Development Harness for Claude Code, Codex, Antigravity (agy), and Orca",
-  "type": "module",
-  "bin": {
-    "dlm": "./dist/cli/bin.js",
-    "delamain": "./dist/cli/bin.js"
-  },
-  "main": "./dist/index.js",
-  "types": "./dist/index.d.ts",
-  "files": [
-    "dist",
-    "skills",
-    "hooks",
-    "scripts",
-    "workflows",
-    "profiles",
-    "templates",
-    "schemas"
-  ],
-  "scripts": {
-    "build": "tsc -p tsconfig.build.json",
-    "typecheck": "tsc -p tsconfig.build.json && tsc --noEmit",
-    "test": "npm run build && node --no-warnings --test 'tests/**/*.test.ts'",
-    "dlm": "node ./dist/cli/bin.js"
-  },
+  "name": "delamain-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Delamain — portable AI development harness (dlm) and provider-agnostic multi-agent orchestrator (dlm-flow)",
+  "packageManager": "pnpm@9.15.9",
   "engines": {
     "node": ">=22.5.0"
   },
-  "dependencies": {
-    "yaml": "2.9.1"
+  "scripts": {
+    "build": "pnpm -r build",
+    "typecheck": "pnpm --filter @delamain/harness typecheck",
+    "test": "pnpm run test:orchestrator && pnpm run test:harness",
+    "test:orchestrator": "vitest run --exclude 'benchmarks/**'",
+    "test:harness": "pnpm --filter @delamain/harness test",
+    "bench": "pnpm run bench:orchestrator && pnpm run bench:harness",
+    "bench:orchestrator": "vitest run benchmarks/delamain.bench.test.ts",
+    "bench:harness": "pnpm --filter @delamain/harness bench",
+    "lint": "eslint .",
+    "format": "prettier --write ."
   },
   "devDependencies": {
-    "@types/node": "22.19.1",
-    "typescript": "5.9.3"
+    "@types/node": "^22.19.1",
+    "eslint": "^9.0.0",
+    "prettier": "^3.2.5",
+    "typescript": "^5.4.5",
+    "vitest": "^1.5.0"
   },
-  "license": "MIT"
+  "dependencies": {
+    "commander": "^12.1.0",
+    "ora": "^9.4.1",
+    "picocolors": "^1.1.1"
+  }
 }
