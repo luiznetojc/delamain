@@ -4,7 +4,6 @@ import path from "node:path";
 import type { HarnessCatalog } from "../core/catalog.js";
 import {
   computeSha256,
-  mergeManagedMarkdown,
   resolveSafeWorkspacePath
 } from "../core/security.js";
 import type {
@@ -17,6 +16,7 @@ import type {
   RuntimeCapabilitiesMap,
   RuntimeDoctorReport
 } from "./types.js";
+import { syncManagedInstructions } from "./managed-instructions.js";
 
 export class ClaudeCodeAdapter implements RuntimeAdapter {
   public readonly runtimeId = "claude-code" as const;
@@ -154,23 +154,7 @@ export class ClaudeCodeAdapter implements RuntimeAdapter {
     const managedFiles: ManagedFileEntry[] = [];
 
     // 1. Sync CLAUDE.md using managed markers (preserves developer content outside markers)
-    const claudeMdRel = "CLAUDE.md";
-    const claudeMdAbs = resolveSafeWorkspacePath(workspaceRoot, claudeMdRel);
-    const existingClaudeMd = fs.existsSync(claudeMdAbs) ? fs.readFileSync(claudeMdAbs, "utf8") : null;
-    const claudeTpl = catalog
-      .getTemplate("CLAUDE.md.tpl")
-      .replaceAll("{{PROJECT_NAME}}", manifest.project.name)
-      .replaceAll("{{PROFILE}}", manifest.profile)
-      .replaceAll("{{DEFAULT_WORKFLOW}}", manifest.workflows.default);
-
-    const mergedClaude = mergeManagedMarkdown(existingClaudeMd, claudeTpl);
-    fs.writeFileSync(claudeMdAbs, mergedClaude.content, "utf8");
-    managedFiles.push({
-      path: claudeMdRel,
-      ownership: mergedClaude.ownership,
-      runtime: "claude-code",
-      sha256: computeSha256(mergedClaude.content)
-    });
+    managedFiles.push(syncManagedInstructions(workspaceRoot, "CLAUDE.md", manifest, catalog, "claude-code"));
 
     // 2. Sync skills into .claude/skills/<skill>/SKILL.md so Claude Code discovers them natively
     for (const skillName of manifest.skills) {

@@ -1,0 +1,381 @@
+{
+  "meta": {
+    "startedAt": "2026-12-10T18:36:32.531Z",
+    "node": "v22.17.1",
+    "platform": "darwin/arm64",
+    "agent": "agy 1.5.28",
+    "reps": 2,
+    "arms": [
+      "baseline",
+      "harness"
+    ],
+    "tasks": [
+      "discount",
+      "format",
+      "split"
+    ],
+    "finishedAt": "2026-12-10T21:05:39.884Z"
+  },
+  "results": [
+    {
+      "task": "discount",
+      "arm": "baseline",
+      "rep": 1,
+      "workdir": "/var/folders/fs/8xf1bk7s64dfw0vjy93xxpf00000gn/T/dlm-eval-discount-baseline-1-eKyDTO",
+      "agentExit": 0,
+      "agentStatus": "SUCCESS",
+      "wallSeconds": 50.894,
+      "agentSeconds": 47.588378,
+      "turns": 1,
+      "usage": {
+        "input_tokens": 52347,
+        "output_tokens": 3499,
+        "thinking_tokens": 1465,
+        "cache_read_tokens": 213130,
+        "total_tokens": 55846
+      },
+      "contextTokens": 265477,
+      "hiddenTests": 6,
+      "hiddenPassed": 6,
+      "acceptance": true,
+      "typecheckPass": true,
+      "projectTestsPass": true,
+      "testsAdded": 5,
+      "changedFiles": [
+        "src/invoice.ts",
+        "test/invoice.test.ts"
+      ],
+      "outOfScopeFiles": []
+    },
+    {
+      "task": "discount",
+      "arm": "harness",
+      "rep": 1,
+      "workdir": "/var/folders/fs/8xf1bk7s64dfw0vjy93xxpf00000gn/T/dlm-eval-discount-harness-1-5BUtyF",
+      "agentExit": 0,
+      "agentStatus": "SUCCESS",
+      "wallSeconds": 87.136,
+      "agentSeconds": 82.816733,
+      "turns": 1,
+      "usage": {
+        "input_tokens": 63733,
+        "output_tokens": 5805,
+        "thinking_tokens": 2688,
+        "cache_read_tokens": 365246,
+        "total_tokens": 69538
+      },
+      "contextTokens": 428979,
+      "hiddenTests": 6,
+      "hiddenPassed": 6,
+      "acceptance": true,
+      "typecheckPass": true,
+      "projectTestsPass": true,
+      "testsAdded": 5,
+      "changedFiles": [
+        "src/invoice.ts",
+        "test/invoice.test.ts"
+      ],
+      "outOfScopeFiles": []
+    },
+    {
+      "task": "format",
+      "arm": "baseline",
+      "rep": 1,
+      "workdir": "/var/folders/fs/8xf1bk7s64dfw0vjy93xxpf00000gn/T/dlm-eval-format-baseline-1-swYRc8",
+      "agentExit": 0,
+      "agentStatus": "SUCCESS",
+      "wallSeconds": 58.738,
+      "agentSeconds": 55.574195,
+      "turns": 1,
+      "usage": {
+        "input_tokens": 47152,
+        "output_tokens": 3766,
+        "thinking_tokens": 1668,
+        "cache_read_tokens": 143556,
+        "total_tokens": 50918
+      },
+      "contextTokens": 190708,
+      "hiddenTests": 4,
+      "hiddenPassed": 4,
+      "acceptance": true,
+      "typecheckPass": true,
+      "projectTestsPass": true,
+      "testsAdded": 4,
+      "changedFiles": [
+        "src/invoice.ts",
+        "test/invoice.test.ts"
+      ],
+      "outOfScopeFiles": []
+    },
+    {
+      "task": "format",
+      "arm": "harness",
+      "rep": 1,
+      "workdir": "/var/folders/fs/8xf1bk7s64dfw0vjy93xxpf00000gn/T/dlm-eval-format-harness-1-rjOhYS",
+      "agentExit": 0,
+      "agentStatus": "SUCCESS",
+      "wallSeconds": 87.969,
+      "agentSeconds": 84.272107,
+      "turns": 1,
+      "usage": {
+        "input_tokens": 28414,
+        "output_tokens": 7060,
+        "thinking_tokens": 3976,
+        "cache_read_tokens": 405360,
+        "total_tokens": 35474
+      },
+      "contextTokens": 433774,
+      "hiddenTests": 4,
+      "hiddenPassed": 4,
+      "acceptance": true,
+      "typecheckPass": true,
+      "projectTestsPass": true,
+      "testsAdded": 6,
+      "changedFiles": [
+        "src/invoice.ts",
+        "test/invoice.test.ts"
+      ],
+      "outOfScopeFiles": []
+    },
+    {
+      "task": "split",
+      "arm": "baseline",
+      "rep": 1,
+      "workdir": "/var/folders/fs/8xf1bk7s64dfw0vjy93xxpf00000gn/T/dlm-eval-split-baseline-1-4iEVHg",
+      "agentExit": 0,
+      "agentStatus": "SUCCESS",
+      "wallSeconds": 43.134,
+      "agentSeconds": 39.556308,
+      "turns": 1,
+      "usage": {
+        "input_tokens": 43655,
+        "output_tokens": 3479,
+        "thinking_tokens": 1421,
+        "cache_read_tokens": 105625,
+        "total_tokens": 47134
+      },
+      "contextTokens": 149280,
+      "hiddenTests": 3,
+      "hiddenPassed": 3,
+      "acceptance": true,
+      "typecheckPass": true,
+      "projectTestsPass": true,
+      "testsAdded": 4,
+      "changedFiles": [
+        "src/invoice.ts",
+        "test/invoice.test.ts"
+      ],
+      "outOfScopeFiles": []
+    },
+    {
+      "task": "split",
+      "arm": "harness",
+      "rep": 1,
+      "workdir": "/var/folders/fs/8xf1bk7s64dfw0vjy93xxpf00000gn/T/dlm-eval-split-harness-1-SYGi7K",
+      "agentExit": 0,
+      "agentStatus": "SUCCESS",
+      "wallSeconds": 94.36,
+      "agentSeconds": 91.268711,
+      "turns": 1,
+      "usage": {
+        "input_tokens": 65846,
+        "output_tokens": 7089,
+        "thinking_tokens": 3995,
+        "cache_read_tokens": 408834,
+        "total_tokens": 72935
+      },
+      "contextTokens": 474680,
+      "hiddenTests": 3,
+      "hiddenPassed": 3,
+      "acceptance": true,
+      "typecheckPass": true,
+      "projectTestsPass": true,
+      "testsAdded": 6,
+      "changedFiles": [
+        "src/invoice.ts",
+        "test/invoice.test.ts"
+      ],
+      "outOfScopeFiles": []
+    },
+    {
+      "task": "discount",
+      "arm": "baseline",
+      "rep": 2,
+      "workdir": "/var/folders/fs/8xf1bk7s64dfw0vjy93xxpf00000gn/T/dlm-eval-discount-baseline-2-BNqtZG",
+      "agentExit": 0,
+      "agentStatus": "SUCCESS",
+      "wallSeconds": 49.245,
+      "agentSeconds": 45.81734,
+      "turns": 1,
+      "usage": {
+        "input_tokens": 16585,
+        "output_tokens": 3207,
+        "thinking_tokens": 1236,
+        "cache_read_tokens": 210503,
+        "total_tokens": 19792
+      },
+      "contextTokens": 227088,
+      "hiddenTests": 6,
+      "hiddenPassed": 6,
+      "acceptance": true,
+      "typecheckPass": true,
+      "projectTestsPass": true,
+      "testsAdded": 5,
+      "changedFiles": [
+        "src/invoice.ts",
+        "test/invoice.test.ts"
+      ],
+      "outOfScopeFiles": []
+    },
+    {
+      "task": "discount",
+      "arm": "harness",
+      "rep": 2,
+      "workdir": "/var/folders/fs/8xf1bk7s64dfw0vjy93xxpf00000gn/T/dlm-eval-discount-harness-2-Gsp8cv",
+      "agentExit": 0,
+      "agentStatus": "SUCCESS",
+      "wallSeconds": 128.467,
+      "agentSeconds": 125.266647,
+      "turns": 1,
+      "usage": {
+        "input_tokens": 62596,
+        "output_tokens": 6732,
+        "thinking_tokens": 3727,
+        "cache_read_tokens": 431354,
+        "total_tokens": 69328
+      },
+      "contextTokens": 493950,
+      "hiddenTests": 6,
+      "hiddenPassed": 6,
+      "acceptance": true,
+      "typecheckPass": true,
+      "projectTestsPass": true,
+      "testsAdded": 5,
+      "changedFiles": [
+        "src/invoice.ts",
+        "test/invoice.test.ts"
+      ],
+      "outOfScopeFiles": []
+    },
+    {
+      "task": "format",
+      "arm": "baseline",
+      "rep": 2,
+      "workdir": "/var/folders/fs/8xf1bk7s64dfw0vjy93xxpf00000gn/T/dlm-eval-format-baseline-2-1p1I0K",
+      "agentExit": 0,
+      "agentStatus": "SUCCESS",
+      "wallSeconds": 2672.767,
+      "agentSeconds": 1639.355594,
+      "turns": 1,
+      "usage": {
+        "input_tokens": 15226,
+        "output_tokens": 3645,
+        "thinking_tokens": 1339,
+        "cache_read_tokens": 209883,
+        "total_tokens": 18871
+      },
+      "contextTokens": 225109,
+      "hiddenTests": 4,
+      "hiddenPassed": 4,
+      "acceptance": true,
+      "typecheckPass": true,
+      "projectTestsPass": true,
+      "testsAdded": 4,
+      "changedFiles": [
+        "src/invoice.ts",
+        "test/invoice.test.ts"
+      ],
+      "outOfScopeFiles": []
+    },
+    {
+      "task": "format",
+      "arm": "harness",
+      "rep": 2,
+      "workdir": "/var/folders/fs/8xf1bk7s64dfw0vjy93xxpf00000gn/T/dlm-eval-format-harness-2-3fO0HW",
+      "agentExit": 0,
+      "agentStatus": "SUCCESS",
+      "wallSeconds": 5520.703,
+      "agentSeconds": 5385.991569,
+      "turns": 1,
+      "usage": {
+        "input_tokens": 63324,
+        "output_tokens": 9022,
+        "thinking_tokens": 5785,
+        "cache_read_tokens": 384574,
+        "total_tokens": 72346
+      },
+      "contextTokens": 447898,
+      "hiddenTests": 4,
+      "hiddenPassed": 4,
+      "acceptance": true,
+      "typecheckPass": true,
+      "projectTestsPass": true,
+      "testsAdded": 5,
+      "changedFiles": [
+        "src/invoice.ts",
+        "test/invoice.test.ts"
+      ],
+      "outOfScopeFiles": []
+    },
+    {
+      "task": "split",
+      "arm": "baseline",
+      "rep": 2,
+      "workdir": "/var/folders/fs/8xf1bk7s64dfw0vjy93xxpf00000gn/T/dlm-eval-split-baseline-2-MtptXJ",
+      "agentExit": 0,
+      "agentStatus": "SUCCESS",
+      "wallSeconds": 49.279,
+      "agentSeconds": 45.031055,
+      "turns": 1,
+      "usage": {
+        "input_tokens": 14434,
+        "output_tokens": 3917,
+        "thinking_tokens": 1501,
+        "cache_read_tokens": 214199,
+        "total_tokens": 18351
+      },
+      "contextTokens": 228633,
+      "hiddenTests": 3,
+      "hiddenPassed": 3,
+      "acceptance": true,
+      "typecheckPass": true,
+      "projectTestsPass": true,
+      "testsAdded": 6,
+      "changedFiles": [
+        "src/invoice.ts",
+        "test/invoice.test.ts"
+      ],
+      "outOfScopeFiles": []
+    },
+    {
+      "task": "split",
+      "arm": "harness",
+      "rep": 2,
+      "workdir": "/var/folders/fs/8xf1bk7s64dfw0vjy93xxpf00000gn/T/dlm-eval-split-harness-2-4kepJb",
+      "agentExit": 0,
+      "agentStatus": "SUCCESS",
+      "wallSeconds": 96.431,
+      "agentSeconds": 92.364822,
+      "turns": 1,
+      "usage": {
+        "input_tokens": 59717,
+        "output_tokens": 6451,
+        "thinking_tokens": 3202,
+        "cache_read_tokens": 378021,
+        "total_tokens": 66168
+      },
+      "contextTokens": 437738,
+      "hiddenTests": 3,
+      "hiddenPassed": 3,
+      "acceptance": true,
+      "typecheckPass": true,
+      "projectTestsPass": true,
+      "testsAdded": 6,
+      "changedFiles": [
+        "src/invoice.ts",
+        "test/invoice.test.ts"
+      ],
+      "outOfScopeFiles": []
+    }
+  ]
+}

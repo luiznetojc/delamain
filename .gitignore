@@ -16,3 +16,6 @@ coverage/
 .pnpm-store/
 build/
 .ai-platform/
+
+# generated npm package for delamain-flow
+packages/cli/release/

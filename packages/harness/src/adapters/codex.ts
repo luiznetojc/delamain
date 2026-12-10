@@ -4,7 +4,6 @@ import path from "node:path";
 import type { HarnessCatalog } from "../core/catalog.js";
 import {
   computeSha256,
-  mergeManagedMarkdown,
   resolveSafeWorkspacePath
 } from "../core/security.js";
 import type {
@@ -17,6 +16,7 @@ import type {
   RuntimeCapabilitiesMap,
   RuntimeDoctorReport
 } from "./types.js";
+import { syncAgentsMd } from "./managed-instructions.js";
 
 export class CodexAdapter implements RuntimeAdapter {
   public readonly runtimeId = "codex" as const;
@@ -155,24 +155,7 @@ export class CodexAdapter implements RuntimeAdapter {
     const managedFiles: ManagedFileEntry[] = [];
 
     // 1. Sync AGENTS.md using managed markers (preserves developer content outside markers)
-    const agentsMdRel = "AGENTS.md";
-    const agentsMdAbs = resolveSafeWorkspacePath(workspaceRoot, agentsMdRel);
-    const existingAgentsMd = fs.existsSync(agentsMdAbs) ? fs.readFileSync(agentsMdAbs, "utf8") : null;
-    const agentsTpl = catalog
-      .getTemplate("AGENTS.md.tpl")
-      .replaceAll("{{PROJECT_NAME}}", manifest.project.name)
-      .replaceAll("{{PROFILE}}", manifest.profile)
-      .replaceAll("{{DEFAULT_WORKFLOW}}", manifest.workflows.default)
-      .replaceAll("{{SKILLS_LIST}}", manifest.skills.join(", "));
-
-    const mergedAgents = mergeManagedMarkdown(existingAgentsMd, agentsTpl);
-    fs.writeFileSync(agentsMdAbs, mergedAgents.content, "utf8");
-    managedFiles.push({
-      path: agentsMdRel,
-      ownership: mergedAgents.ownership,
-      runtime: "codex",
-      sha256: computeSha256(mergedAgents.content)
-    });
+    managedFiles.push(syncAgentsMd(workspaceRoot, manifest, catalog, "codex"));
 
     // 2. Sync .codex/hooks.json safely
     const hooksRel = ".codex/hooks.json";

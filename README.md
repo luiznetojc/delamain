@@ -4,7 +4,7 @@
 
 | | **Harness** — `dlm` | **Orchestrator** — `dlm-flow` |
 | --- | --- | --- |
-| Package | [`packages/harness`](packages/harness) (`@delamain/harness`) | [`packages/cli`](packages/cli) + `core`, `planner`, `runner`, `context`, `capability-resolver`, … |
+| npm | [`delamain`](https://www.npmjs.com/package/delamain) · source in [`packages/harness`](packages/harness) | [`delamain-flow`](https://www.npmjs.com/package/delamain-flow) · source in [`packages/cli`](packages/cli) + `core`, `planner`, `runner`, `context`, `capability-resolver`, … |
 | Job | Installs and governs a versioned agent setup **inside each repository**: skills, rules, hooks, DAG workflows, cross-runtime handoffs, telemetry. | **Plans and executes** work: turns a feature description into epics/tasks, resolves the skills/MCPs each task needs, budgets context, and drives agents through a pipeline. |
 | Runtimes | Claude Code, OpenAI Codex CLI, Google Antigravity (`agy`), Orca | Any provider behind the `AIProvider` port (Antigravity and a deterministic mock ship today) |
 | State | `.agents/`, `CLAUDE.md`, `AGENTS.md`, `.ai-harness-state/` | `.ai-platform/` |
@@ -15,12 +15,30 @@ Use the harness alone to give every agent runtime the same rules, skills, and wo
 
 ---
 
+## Quick start
+
+```bash
+# In any repository: one command per agent runtime you use
+npx delamain install claude-code      # CLAUDE.md, .claude/skills/, .claude/settings.json hooks
+npx delamain install codex            # AGENTS.md, .agents/skills/, .codex/config.toml + hooks
+npx delamain install agy              # AGENTS.md, .agents/skills/, .agents/rules/, .agents/hooks.json
+npx delamain install all              # every runtime above
+
+# Or install the CLIs globally
+npm install -g delamain               # `dlm`: the harness
+npm install -g delamain-flow          # `dlm-flow`: the orchestrator
+```
+
+`dlm install` is incremental. Running it again with another runtime adds that runtime to the existing setup and leaves your manifest settings, and any text outside the managed markers, untouched.
+
 ## Contents
 
+- [Quick start](#quick-start)
 - [Requirements](#requirements)
-- [Install, build, test](#install-build-test)
+- [Build from source](#build-from-source)
 - [Using the harness (`dlm`)](#using-the-harness-dlm)
 - [Using the orchestrator (`dlm-flow`)](#using-the-orchestrator-dlm-flow)
+- [Delivery quality & token efficiency](#delivery-quality--token-efficiency)
 - [Benchmarks](#benchmarks)
 - [Repository layout](#repository-layout)
 - [Architecture notes](#architecture-notes)
@@ -31,12 +49,12 @@ Use the harness alone to give every agent runtime the same rules, skills, and wo
 
 ## Requirements
 
-- **Node.js ≥ 22.5** — the harness uses the built-in `node:sqlite` module. Tested on Node 22.17 and 26.14.
-- **pnpm 9** — pinned through the `packageManager` field. Run `corepack enable`, or call it via `npx pnpm@9`.
+- **Node.js ≥ 22.5** for `delamain`, because the harness uses the built-in `node:sqlite` module. **Node.js ≥ 22.12** for `delamain-flow`. Tested on Node 22.17 and 26.14.
+- **pnpm 9**, only for developing in this repo. It is pinned through the `packageManager` field; run `corepack enable`, or call it via `npx pnpm@9`.
 - **git** on `PATH` (used for handoff verification and the per-task git plugin).
 - Optional, per runtime: `claude`, `codex`, `agy`, `orca`. `dlm doctor` tells you which ones it found.
 
-## Install, build, test
+## Build from source
 
 ```bash
 git clone git@github.com:luiznetojc/delamain.git
@@ -52,11 +70,13 @@ pnpm bench          # both benchmark suites, see below
 | `pnpm build` | `tsc` in every workspace package |
 | `pnpm typecheck` | strict typecheck of the harness, sources and tests |
 | `pnpm test:orchestrator` | Vitest: `tests/` plus package-level tests (benchmarks excluded) |
-| `pnpm test:harness` | builds `@delamain/harness`, then `node --test` over `packages/harness/tests` |
+| `pnpm test:harness` | builds `delamain`, then `node --test` over `packages/harness/tests` |
+| `pnpm pack:npm` | builds everything and generates the `delamain-flow` npm package in `packages/cli/release/` |
+| `node evals/quality/run.mjs` | delivery-quality & token-efficiency eval (needs `agy`), see below |
 | `pnpm bench:orchestrator` | `benchmarks/delamain.bench.test.ts` |
 | `pnpm bench:harness` | `packages/harness/benchmarks/harness.bench.mjs` |
 
-Current status: **40 tests passing**: 22 Vitest tests in 8 files, plus 18 `node:test` tests in 6 suites. That includes end-to-end CLI tests that run against real temporary git repositories.
+Current status: **44 tests passing**: 22 Vitest tests in 8 files, plus 22 `node:test` tests. That includes end-to-end CLI tests that run against real temporary git repositories.
 
 The examples below call the two CLIs as `dlm` and `dlm-flow`. During development, point those names at your build:
 
@@ -73,7 +93,8 @@ alias dlm-tui="node $PWD/apps/cli/dist/index.js"
 ### 1. Install the harness into a repository
 
 ```bash
-dlm init --profile typescript --cwd /path/to/repo   # or: dotnet | node | minimal
+dlm install claude-code agy --cwd /path/to/repo     # per runtime (claude-code | codex | agy | all)
+dlm init --profile typescript --cwd /path/to/repo   # or everything at once with an explicit profile: dotnet | node | typescript | minimal
 dlm doctor --cwd /path/to/repo                      # runtime capabilities: declared / detected / verified
 dlm validate --cwd /path/to/repo                    # manifest, lockfile, workflows, synced artifacts
 ```
@@ -82,9 +103,9 @@ dlm validate --cwd /path/to/repo                    # manifest, lockfile, workfl
 
 - **Claude Code**: `.claude/skills/`, `.claude/settings.json` hooks, and a managed section in `CLAUDE.md`.
 - **Codex**: `.agents/skills/`, `.codex/config.toml`, `.codex/hooks.json`, and a managed section in `AGENTS.md`.
-- **Antigravity**: `.gemini/skills/`, `.gemini/rules/`, and `.gemini/settings.json`.
+- **Antigravity**: `AGENTS.md` (shared with Codex), `.agents/skills/`, `.agents/rules/`, and `.agents/hooks.json`.
 
-Text you write outside the `<!-- delamain:managed:start/end -->` markers is never touched. Every `sync` and `upgrade` takes a backup first, and `dlm upgrade --rollback` restores it.
+Text you write outside the `<!-- dlm:managed:start/end -->` markers is never touched. Every `sync` and `upgrade` takes a backup first, and `dlm upgrade --rollback` restores it.
 
 Keep it current with `dlm sync` (idempotent) and `dlm upgrade [--dry-run]`.
 
@@ -271,9 +292,42 @@ See [`packages/providers/mock-provider`](packages/providers/mock-provider) for a
 
 ---
 
+## Delivery quality & token efficiency
+
+Speed of the orchestration code says little about whether agents *deliver*. This eval gives the **same coding tasks** to the same agent, with and without the harness, and scores what comes back.
+
+**Setup** ([`evals/quality`](evals/quality)):
+
+- **Agent:** Antigravity CLI (`agy` 1.5.25) in print mode, one fresh git repo per run.
+- **Fixture:** the TypeScript project in [`packages/harness/examples/ts-project`](packages/harness/examples/ts-project).
+- **Tasks:** 3 fully specified feature tasks: a pre-tax discount, locale-independent currency formatting, and exact installment splitting.
+- **Repetitions:** 2 per task and arm, with arms interleaved so provider drift hits them equally.
+- **Arms:**
+  - `baseline`: the agent alone.
+  - `harness-v1`: after `dlm install agy`, using the original instruction template.
+  - `harness-lean`: after `dlm install agy`, using the current template.
+- **Quality:** **hidden acceptance tests** (13 in total, validated against a reference solution) are copied in *after* the agent finishes. The project's own tests and typecheck must also pass, and every file the agent touched outside the task's scope is counted.
+- **Efficiency:** read from `agy --output-format json` (tokens, thinking, cache reads, duration).
+
+| Arm | Runs | Hidden acceptance tests | Project tests + typecheck | Tests written | Out-of-scope files | Context processed¹ | Output + thinking | Time to deliver (median) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| baseline | 6 | **100%** (6/6 runs) | 100% | 4.7 | 0 | 214k | 5.0k | 50 s |
+| harness-v1 | 6 | **100%** | 100% | 5.5 | 0 | 453k (+111%) | 10.9k | 95 s (+90%) |
+| **harness-lean** (current) | 6 | **100%** | 100% | 4.7 | 0 | **241k (+12%)** | **6.1k** | **52 s (+5%)** |
+
+¹ Fresh input tokens plus prompt-cache reads, which is what the model actually reads. Raw `input+output` totals swing widely between identical runs depending on cache state (18k to 56k across baseline runs), so they are not used for comparison.
+
+**What we learned**
+
+- **The eval found a real cost problem, and fixing it was measurable.** The v1 instructions made the agent run `dlm handoff verify`, `dlm workflow show`, and `dlm validate` on *every* task. That doubled context and time without improving quality. The current template verifies a handoff only when one exists and names the project's validation commands directly. That cut **47% of context and 45% of time versus v1**, and the 100% acceptance rate held.
+- **On small, fully specified tasks the agent already delivers perfectly on its own.** Every arm passed every hidden test, so here the harness costs about +12% context and +5% time and buys consistency: the same rules, skills, and validation commands in every runtime. These tasks cannot show a quality *gain*. Measuring that needs harder or underspecified tasks, which the eval is built to take (add a `tasks/<id>.json` plus a hidden test).
+- **Time is dominated by the model.** Two runs, one per arm, stalled on the provider side; `agy` itself reported 27 and 90 minutes. That is why time is reported as a median.
+
+Reproduce it with `pnpm build && node evals/quality/run.mjs --reps 2`, then summarize with `node evals/quality/summarize.mjs evals/quality/results/<file>.json`. Raw per-run results, including token breakdowns and changed files, are in [`evals/quality/results/`](evals/quality/results).
+
 ## Benchmarks
 
-Both suites are reproducible with `pnpm bench`. They measure **Delamain's own overhead**: orchestration, validation, persistence. LLM latency is excluded, and in real runs it dominates by several orders of magnitude.
+Micro-benchmarks of Delamain's own overhead, reproducible with `pnpm bench`. They measure orchestration, validation, persistence. LLM latency is excluded, and in real runs it dominates by several orders of magnitude.
 
 **Environment:** Apple M1 Max · macOS 27.2 · Node.js v22.17.1 · Vitest 1.6.1 · 2026-12-09
 

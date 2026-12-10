@@ -12,7 +12,7 @@ Different agent runtimes (**Claude Code**, **Codex CLI**, **Google Antigravity (
 Every runtime adapter in `src/adapters/` reports a 3-state capability matrix (`RuntimeCapabilityTriad`) for each capability (`skills`, `hooks`, `subagents`, `structured_events`, `session_resume`, `model_selection`, `mcp`, `worktree_isolation`):
 
 1. **`declared`:** Whether the runtime architecture and adapter specification support the capability.
-2. **`detected`:** Whether the host binary and required project artifacts (`.claude/settings.json`, `AGENTS.md`, `.gemini/skills/`, etc.) are present in the environment/workspace.
+2. **`detected`:** Whether the host binary and required project artifacts (`.claude/settings.json`, `AGENTS.md`, `.agents/skills/`, etc.) are present in the environment/workspace.
 3. **`verified`:** Whether the capability was actively verified by probing the CLI/files/daemon (e.g., checking `orca status --json` for `runtime.state === "running"`, verifying executable bits on `dlm-hook.mjs`, and validating JSON schemas).
 
 ## Consequences

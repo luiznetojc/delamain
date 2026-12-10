@@ -1,0 +1,7 @@
+{
+  "id": "discount",
+  "kind": "feature",
+  "prompt": "In src/invoice.ts, extend calculateInvoiceTotalCents(lines, taxBps = 1000) with a third optional parameter discountBps = 0. The discount is applied to the subtotal before tax: discount = Math.round(subtotal * discountBps / 10000), tax = Math.round((subtotal - discount) * taxBps / 10000), total = subtotal - discount + tax. Throw an Error if discountBps is not a finite number or is outside 0..10000. Keep existing behaviour for current callers and add unit tests in test/invoice.test.ts.",
+  "expectedFiles": ["src/invoice.ts", "test/invoice.test.ts"],
+  "hiddenTest": "discount.hidden.test.ts"
+}

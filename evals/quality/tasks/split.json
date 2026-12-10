@@ -1,0 +1,7 @@
+{
+  "id": "split",
+  "kind": "feature",
+  "prompt": "Add and export splitCents(totalCents: number, parts: number): number[] in src/invoice.ts. It splits an integer amount into `parts` integer installments that always sum exactly to totalCents, differ by at most 1 cent, and put the larger installments first: splitCents(1000, 3) => [334, 333, 333]; splitCents(10, 4) => [3, 3, 2, 2]. Throw an Error if totalCents is not a non-negative integer or parts is not a positive integer. Add unit tests in test/invoice.test.ts.",
+  "expectedFiles": ["src/invoice.ts", "test/invoice.test.ts"],
+  "hiddenTest": "split.hidden.test.ts"
+}
