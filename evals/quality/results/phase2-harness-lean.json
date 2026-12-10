@@ -1,0 +1,200 @@
+{
+  "meta": {
+    "startedAt": "2026-12-10T21:07:16.341Z",
+    "node": "v22.17.1",
+    "platform": "darwin/arm64",
+    "agent": "agy 1.5.28",
+    "reps": 2,
+    "arms": [
+      "harness"
+    ],
+    "tasks": [
+      "discount",
+      "format",
+      "split"
+    ],
+    "finishedAt": "2026-12-10T21:12:36.353Z"
+  },
+  "results": [
+    {
+      "task": "discount",
+      "arm": "harness",
+      "rep": 1,
+      "workdir": "/var/folders/fs/8xf1bk7s64dfw0vjy93xxpf00000gn/T/dlm-eval-discount-harness-1-2SGE5n",
+      "agentExit": 0,
+      "agentStatus": "SUCCESS",
+      "wallSeconds": 51.097,
+      "agentSeconds": 47.727707,
+      "turns": 1,
+      "usage": {
+        "input_tokens": 51072,
+        "output_tokens": 4101,
+        "thinking_tokens": 1683,
+        "cache_read_tokens": 183698,
+        "total_tokens": 55173
+      },
+      "contextTokens": 234770,
+      "hiddenTests": 6,
+      "hiddenPassed": 6,
+      "acceptance": true,
+      "typecheckPass": true,
+      "projectTestsPass": true,
+      "testsAdded": 5,
+      "changedFiles": [
+        "src/invoice.ts",
+        "test/invoice.test.ts"
+      ],
+      "outOfScopeFiles": []
+    },
+    {
+      "task": "format",
+      "arm": "harness",
+      "rep": 1,
+      "workdir": "/var/folders/fs/8xf1bk7s64dfw0vjy93xxpf00000gn/T/dlm-eval-format-harness-1-OvDaBc",
+      "agentExit": 0,
+      "agentStatus": "SUCCESS",
+      "wallSeconds": 57.515,
+      "agentSeconds": 54.284972,
+      "turns": 1,
+      "usage": {
+        "input_tokens": 52742,
+        "output_tokens": 4377,
+        "thinking_tokens": 2009,
+        "cache_read_tokens": 217288,
+        "total_tokens": 57119
+      },
+      "contextTokens": 270030,
+      "hiddenTests": 4,
+      "hiddenPassed": 4,
+      "acceptance": true,
+      "typecheckPass": true,
+      "projectTestsPass": true,
+      "testsAdded": 4,
+      "changedFiles": [
+        "src/invoice.ts",
+        "test/invoice.test.ts"
+      ],
+      "outOfScopeFiles": []
+    },
+    {
+      "task": "split",
+      "arm": "harness",
+      "rep": 1,
+      "workdir": "/var/folders/fs/8xf1bk7s64dfw0vjy93xxpf00000gn/T/dlm-eval-split-harness-1-x5jMGz",
+      "agentExit": 0,
+      "agentStatus": "SUCCESS",
+      "wallSeconds": 52.835,
+      "agentSeconds": 49.320285,
+      "turns": 1,
+      "usage": {
+        "input_tokens": 50756,
+        "output_tokens": 3938,
+        "thinking_tokens": 1638,
+        "cache_read_tokens": 183769,
+        "total_tokens": 54694
+      },
+      "contextTokens": 234525,
+      "hiddenTests": 3,
+      "hiddenPassed": 3,
+      "acceptance": true,
+      "typecheckPass": true,
+      "projectTestsPass": true,
+      "testsAdded": 5,
+      "changedFiles": [
+        "src/invoice.ts",
+        "test/invoice.test.ts"
+      ],
+      "outOfScopeFiles": []
+    },
+    {
+      "task": "discount",
+      "arm": "harness",
+      "rep": 2,
+      "workdir": "/var/folders/fs/8xf1bk7s64dfw0vjy93xxpf00000gn/T/dlm-eval-discount-harness-2-EBsbr5",
+      "agentExit": 0,
+      "agentStatus": "SUCCESS",
+      "wallSeconds": 51.878,
+      "agentSeconds": 48.071435,
+      "turns": 1,
+      "usage": {
+        "input_tokens": 50546,
+        "output_tokens": 3963,
+        "thinking_tokens": 1773,
+        "cache_read_tokens": 181936,
+        "total_tokens": 54509
+      },
+      "contextTokens": 232482,
+      "hiddenTests": 6,
+      "hiddenPassed": 6,
+      "acceptance": true,
+      "typecheckPass": true,
+      "projectTestsPass": true,
+      "testsAdded": 4,
+      "changedFiles": [
+        "src/invoice.ts",
+        "test/invoice.test.ts"
+      ],
+      "outOfScopeFiles": []
+    },
+    {
+      "task": "format",
+      "arm": "harness",
+      "rep": 2,
+      "workdir": "/var/folders/fs/8xf1bk7s64dfw0vjy93xxpf00000gn/T/dlm-eval-format-harness-2-v8sypV",
+      "agentExit": 0,
+      "agentStatus": "SUCCESS",
+      "wallSeconds": 48.312,
+      "agentSeconds": 44.896309,
+      "turns": 1,
+      "usage": {
+        "input_tokens": 51243,
+        "output_tokens": 4590,
+        "thinking_tokens": 2126,
+        "cache_read_tokens": 184356,
+        "total_tokens": 55833
+      },
+      "contextTokens": 235599,
+      "hiddenTests": 4,
+      "hiddenPassed": 4,
+      "acceptance": true,
+      "typecheckPass": true,
+      "projectTestsPass": true,
+      "testsAdded": 4,
+      "changedFiles": [
+        "src/invoice.ts",
+        "test/invoice.test.ts"
+      ],
+      "outOfScopeFiles": []
+    },
+    {
+      "task": "split",
+      "arm": "harness",
+      "rep": 2,
+      "workdir": "/var/folders/fs/8xf1bk7s64dfw0vjy93xxpf00000gn/T/dlm-eval-split-harness-2-lBIJay",
+      "agentExit": 0,
+      "agentStatus": "SUCCESS",
+      "wallSeconds": 53.808,
+      "agentSeconds": 49.799669,
+      "turns": 1,
+      "usage": {
+        "input_tokens": 51787,
+        "output_tokens": 4403,
+        "thinking_tokens": 1792,
+        "cache_read_tokens": 185265,
+        "total_tokens": 56190
+      },
+      "contextTokens": 237052,
+      "hiddenTests": 3,
+      "hiddenPassed": 3,
+      "acceptance": true,
+      "typecheckPass": true,
+      "projectTestsPass": true,
+      "testsAdded": 6,
+      "changedFiles": [
+        "src/invoice.ts",
+        "test/invoice.test.ts"
+      ],
+      "outOfScopeFiles": []
+    }
+  ]
+}

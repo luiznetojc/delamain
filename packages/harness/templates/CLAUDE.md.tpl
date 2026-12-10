@@ -1,10 +1,12 @@
 <!-- dlm:managed:start -->
-# Claude Code Instructions ({{PROJECT_NAME}})
+# Delamain harness ({{PROJECT_NAME}})
 
-Read [AGENTS.md](./AGENTS.md) and `.agents/harness.yaml` for the full Delamain (`dlm`) harness configuration.
+Profile `{{PROFILE}}` · default workflow `{{DEFAULT_WORKFLOW}}` · skills in `.claude/skills/` ({{SKILLS_LIST}}). Open a skill only when the task calls for it.
 
-- **Active Profile:** `{{PROFILE}}`
-- **Default Workflow:** `{{DEFAULT_WORKFLOW}}`
-- **Skills Directory:** `.claude/skills/` (synced from `.agents/skills/`)
-- **Validation Command:** `dlm validate --run-validators`
+## Working agreement
+
+1. **Resuming work?** Only if `.ai-harness-state/handoffs/latest.json` exists, run `dlm handoff verify` before you start. Skip this for a new task.
+2. **Stay in scope.** Change only what the task needs.
+3. **Prove it works.** Before you finish, run {{VALIDATION_COMMANDS}} and fix any failure. Report the commands you ran and their results.
+4. **Security floor.** Never use `--dangerously-*` flags or `bypassPermissions`. Never read, print, or commit `.env` secrets.
 <!-- dlm:managed:end -->

@@ -4,7 +4,7 @@
 
 | | **Harness** — `dlm` | **Orchestrator** — `dlm-flow` |
 | --- | --- | --- |
-| Package | [`packages/harness`](packages/harness) (`@delamain/harness`) | [`packages/cli`](packages/cli) + `core`, `planner`, `runner`, `context`, `capability-resolver`, … |
+| npm | [`delamain`](https://www.npmjs.com/package/delamain) · source in [`packages/harness`](packages/harness) | [`delamain-flow`](https://www.npmjs.com/package/delamain-flow) · source in [`packages/cli`](packages/cli) + `core`, `planner`, `runner`, `context`, `capability-resolver`, … |
 | Job | Installs and governs a versioned agent setup **inside each repository**: skills, rules, hooks, DAG workflows, cross-runtime handoffs, telemetry. | **Plans and executes** work: turns a feature description into epics/tasks, resolves the skills/MCPs each task needs, budgets context, and drives agents through a pipeline. |
 | Runtimes | Claude Code, OpenAI Codex CLI, Google Antigravity (`agy`), Orca | Any provider behind the `AIProvider` port (Antigravity and a deterministic mock ship today) |
 | State | `.agents/`, `CLAUDE.md`, `AGENTS.md`, `.ai-harness-state/` | `.ai-platform/` |
@@ -15,12 +15,30 @@ Use the harness alone to give every agent runtime the same rules, skills, and wo
 
 ---
 
+## Quick start
+
+```bash
+# In any repository: one command per agent runtime you use
+npx delamain install claude-code      # CLAUDE.md, .claude/skills/, .claude/settings.json hooks
+npx delamain install codex            # AGENTS.md, .agents/skills/, .codex/config.toml + hooks
+npx delamain install agy              # AGENTS.md, .agents/skills/, .agents/rules/, .agents/hooks.json
+npx delamain install all              # every runtime above
+
+# Or install the CLIs globally
+npm install -g delamain               # `dlm`: the harness
+npm install -g delamain-flow          # `dlm-flow`: the orchestrator
+```
+
+`dlm install` is incremental. Running it again with another runtime adds that runtime to the existing setup and leaves your manifest settings, and any text outside the managed markers, untouched.
+
 ## Contents
 
+- [Quick start](#quick-start)
 - [Requirements](#requirements)
-- [Install, build, test](#install-build-test)
+- [Build from source](#build-from-source)
 - [Using the harness (`dlm`)](#using-the-harness-dlm)
 - [Using the orchestrator (`dlm-flow`)](#using-the-orchestrator-dlm-flow)
+- [Delivery quality & token efficiency](#delivery-quality--token-efficiency)
 - [Benchmarks](#benchmarks)
 - [Repository layout](#repository-layout)
 - [Architecture notes](#architecture-notes)
@@ -31,12 +49,12 @@ Use the harness alone to give every agent runtime the same rules, skills, and wo
 
 ## Requirements
 
-- **Node.js ≥ 22.5** — the harness uses the built-in `node:sqlite` module. Tested on Node 22.17 and 26.14.
-- **pnpm 9** — pinned through the `packageManager` field. Run `corepack enable`, or call it via `npx pnpm@9`.
+- **Node.js ≥ 22.5** for `delamain`, because the harness uses the built-in `node:sqlite` module. **Node.js ≥ 22.12** for `delamain-flow`. Tested on Node 22.17 and 26.14.
+- **pnpm 9**, only for developing in this repo. It is pinned through the `packageManager` field; run `corepack enable`, or call it via `npx pnpm@9`.
 - **git** on `PATH` (used for handoff verification and the per-task git plugin).
 - Optional, per runtime: `claude`, `codex`, `agy`, `orca`. `dlm doctor` tells you which ones it found.
 
-## Install, build, test
+## Build from source
 
 ```bash
 git clone git@github.com:luiznetojc/delamain.git
@@ -52,7 +70,9 @@ pnpm bench          # both benchmark suites, see below
 | `pnpm build` | `tsc` in every workspace package |
 | `pnpm typecheck` | strict typecheck of the harness, sources and tests |
 | `pnpm test:orchestrator` | Vitest: `tests/` plus package-level tests (benchmarks excluded) |
-| `pnpm test:harness` | builds `@delamain/harness`, then `node --test` over `packages/harness/tests` |
+| `pnpm test:harness` | builds `delamain`, then `node --test` over `packages/harness/tests` |
+| `pnpm pack:npm` | builds everything and generates the `delamain-flow` npm package in `packages/cli/release/` |
+| `node evals/quality/run.mjs` | delivery-quality & token-efficiency eval (needs `agy`), see below |
 | `pnpm bench:orchestrator` | `benchmarks/delamain.bench.test.ts` |
 | `pnpm bench:harness` | `packages/harness/benchmarks/harness.bench.mjs` |
 
@@ -73,7 +93,8 @@ alias dlm-tui="node $PWD/apps/cli/dist/index.js"
 ### 1. Install the harness into a repository
 
 ```bash
-dlm init --profile typescript --cwd /path/to/repo   # or: dotnet | node | minimal
+dlm install claude-code agy --cwd /path/to/repo     # per runtime (claude-code | codex | agy | all)
+dlm init --profile typescript --cwd /path/to/repo   # or everything at once with an explicit profile: dotnet | node | typescript | minimal
 dlm doctor --cwd /path/to/repo                      # runtime capabilities: declared / detected / verified
 dlm validate --cwd /path/to/repo                    # manifest, lockfile, workflows, synced artifacts
 ```

@@ -8,7 +8,7 @@ export * from "./adapters/types.js";
 export * from "./adapters/claude-code.js";
 export * from "./adapters/codex.js";
 export * from "./adapters/agy.js";
-export * from "./adapters/agents-md.js";
+export * from "./adapters/managed-instructions.js";
 export * from "./adapters/orca.js";
 export * from "./adapters/orca-plugin-contracts.js";
 export * from "./adapters/registry.js";

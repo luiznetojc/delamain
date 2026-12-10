@@ -13,7 +13,7 @@ import type {
   RuntimeCapabilitiesMap,
   RuntimeDoctorReport
 } from "./types.js";
-import { syncAgentsMd } from "./agents-md.js";
+import { syncAgentsMd } from "./managed-instructions.js";
 
 export class AgyAdapter implements RuntimeAdapter {
   public readonly runtimeId = "agy" as const;

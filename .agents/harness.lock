@@ -1,6 +1,6 @@
 {
   "lockfileVersion": 1,
-  "harnessVersion": "0.1.0",
+  "harnessVersion": "1.0.0",
   "profile": "typescript",
   "skills": {
     "planning": {
@@ -165,7 +165,7 @@
       "path": "CLAUDE.md",
       "ownership": "generated",
       "runtime": "claude-code",
-      "sha256": "49372176ba56e4840a0633c9e9a923619b4935428bb1a6fe359478ecc5f66b85"
+      "sha256": "56d29b3049c1578e1fe3ef359c993cb3077647a9664155e62e0282e5a07671e9"
     },
     ".claude/skills/planning/SKILL.md": {
       "path": ".claude/skills/planning/SKILL.md",
@@ -218,8 +218,8 @@
     "AGENTS.md": {
       "path": "AGENTS.md",
       "ownership": "generated",
-      "runtime": "codex",
-      "sha256": "b587dd082ee0d5295fc17333ec0edbaead1e0d2f62baf639824901e9534694fe"
+      "runtime": "agy",
+      "sha256": "aa5ca2755d549170d82ab47489004a0e4727718a8fe73ba5b19943677e64c6ce"
     },
     ".codex/hooks.json": {
       "path": ".codex/hooks.json",
@@ -240,5 +240,5 @@
       "sha256": "7dca50af198c76cbdf0a8680a7ab46036368826f4a477a2ed0ba74b175468b5e"
     }
   },
-  "generatedAt": "2026-10-21T18:12:28.301Z"
+  "generatedAt": "2026-12-10T21:13:30.468Z"
 }

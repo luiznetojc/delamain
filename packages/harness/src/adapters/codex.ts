@@ -16,7 +16,7 @@ import type {
   RuntimeCapabilitiesMap,
   RuntimeDoctorReport
 } from "./types.js";
-import { syncAgentsMd } from "./agents-md.js";
+import { syncAgentsMd } from "./managed-instructions.js";
 
 export class CodexAdapter implements RuntimeAdapter {
   public readonly runtimeId = "codex" as const;

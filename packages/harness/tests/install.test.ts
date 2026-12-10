@@ -69,4 +69,26 @@ describe("Per-runtime installer (dlm install)", () => {
       fs.rmSync(dir, { recursive: true, force: true });
     }
   });
+
+  it("writes self-contained, lean instructions with the project's validation commands", () => {
+    const dir = tmpRepo();
+    try {
+      new HarnessInstaller().install({ workspaceRoot: dir, runtimes: ["claude-code"] });
+      const claudeMd = fs.readFileSync(path.join(dir, "CLAUDE.md"), "utf8");
+      // A Claude-only install has no AGENTS.md, so CLAUDE.md must not depend on it.
+      assert.ok(!exists(dir, "AGENTS.md"));
+      assert.ok(!claudeMd.includes("AGENTS.md"));
+      assert.ok(!claudeMd.includes("{{"), "all template variables are rendered");
+      const manifest = readManifest(dir);
+      const validators = (manifest.validators ?? []).filter((x) => x.enabled !== false);
+      assert.ok(validators.length > 0);
+      for (const v of validators) {
+        assert.ok(claudeMd.includes([v.command, ...(v.args ?? [])].join(" ")), `mentions ${v.id}`);
+      }
+      // Handoff verification is conditional, not a per-task ritual.
+      assert.match(claudeMd, /Only if `\.ai-harness-state\/handoffs\/latest\.json` exists/);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
 });
