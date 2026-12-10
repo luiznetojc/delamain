@@ -34,16 +34,21 @@ export function parseSkillFrontmatter(markdown: string): SkillFrontmatter {
   };
 }
 
+/** Version of the installed harness package (from its package.json). */
+export function readPackageVersion(rootDir: string = HARNESS_ROOT): string {
+  const pkgPath = path.join(rootDir, "package.json");
+  if (fs.existsSync(pkgPath)) {
+    const pkg = JSON.parse(fs.readFileSync(pkgPath, "utf8")) as { version?: string };
+    if (pkg.version) return pkg.version;
+  }
+  return "0.0.0-unknown";
+}
+
 export class HarnessCatalog {
   constructor(public readonly rootDir: string = HARNESS_ROOT) {}
 
   getHarnessVersion(): string {
-    const pkgPath = path.join(this.rootDir, "package.json");
-    if (fs.existsSync(pkgPath)) {
-      const pkg = JSON.parse(fs.readFileSync(pkgPath, "utf8")) as { version?: string };
-      if (pkg.version) return pkg.version;
-    }
-    return "0.1.0";
+    return readPackageVersion(this.rootDir);
   }
 
   listProfiles(): ProfileDefinition[] {

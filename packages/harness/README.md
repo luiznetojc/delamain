@@ -13,8 +13,8 @@ Requires Node.js ≥ 22.5 (uses `node:sqlite`). The only runtime dependency is `
 ```bash
 # from the monorepo root
 pnpm install
-pnpm --filter @delamain/harness test     # build + node:test suites
-pnpm --filter @delamain/harness bench    # reproducible benchmarks
+pnpm --filter delamain test     # build + node:test suites
+pnpm --filter delamain bench    # reproducible benchmarks
 
 node packages/harness/dist/cli/bin.js init --profile typescript --cwd /path/to/repo
 node packages/harness/dist/cli/bin.js doctor --cwd /path/to/repo

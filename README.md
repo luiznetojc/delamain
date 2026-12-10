@@ -82,9 +82,9 @@ dlm validate --cwd /path/to/repo                    # manifest, lockfile, workfl
 
 - **Claude Code**: `.claude/skills/`, `.claude/settings.json` hooks, and a managed section in `CLAUDE.md`.
 - **Codex**: `.agents/skills/`, `.codex/config.toml`, `.codex/hooks.json`, and a managed section in `AGENTS.md`.
-- **Antigravity**: `.gemini/skills/`, `.gemini/rules/`, and `.gemini/settings.json`.
+- **Antigravity**: `AGENTS.md` (shared with Codex), `.agents/skills/`, `.agents/rules/`, and `.agents/hooks.json`.
 
-Text you write outside the `<!-- delamain:managed:start/end -->` markers is never touched. Every `sync` and `upgrade` takes a backup first, and `dlm upgrade --rollback` restores it.
+Text you write outside the `<!-- dlm:managed:start/end -->` markers is never touched. Every `sync` and `upgrade` takes a backup first, and `dlm upgrade --rollback` restores it.
 
 Keep it current with `dlm sync` (idempotent) and `dlm upgrade [--dry-run]`.
 

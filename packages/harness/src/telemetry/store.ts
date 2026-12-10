@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { readPackageVersion } from "../core/catalog.js";
 import { validateAgainstSchema } from "../core/schemas.js";
 import { redactObjectSecrets, resolveSafeWorkspacePath } from "../core/security.js";
 import type { TelemetryRuntimeId } from "../core/types.js";
@@ -146,7 +147,7 @@ export class TelemetryStore {
       workflowId: input.workflowId,
       runtime: input.runtime,
       model: input.model,
-      harnessVersion: input.harnessVersion ?? "0.1.0",
+      harnessVersion: input.harnessVersion ?? readPackageVersion(),
       payload: {
         experimentTag: input.experimentTag ?? null,
         availableSkillsCount: availableSkills.length
@@ -215,7 +216,7 @@ export class TelemetryStore {
       ...(input.agentId ? { agentId: input.agentId } : {}),
       runtime: input.runtime,
       ...(input.model ? { model: input.model } : {}),
-      harnessVersion: input.harnessVersion ?? "0.1.0",
+      harnessVersion: input.harnessVersion ?? readPackageVersion(),
       ...(input.metrics ? { metrics: input.metrics } : {}),
       ...(input.payload ? { payload: redactObjectSecrets(input.payload) } : {})
     };

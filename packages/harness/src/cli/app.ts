@@ -127,7 +127,7 @@ export class DelamainCliApp {
     const projected: Record<RuntimeId, string> = {
       "claude-code": "CLAUDE.md, .claude/skills/, .claude/settings.json (hooks)",
       codex: "AGENTS.md, .agents/skills/, .codex/config.toml, .codex/hooks.json",
-      agy: ".gemini/skills/, .gemini/rules/, .gemini/settings.json"
+      agy: "AGENTS.md, .agents/skills/, .agents/rules/, .agents/hooks.json"
     };
     const text = [
       res.initialized

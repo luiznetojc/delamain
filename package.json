@@ -2,25 +2,27 @@
   "name": "delamain-monorepo",
   "version": "1.0.0",
   "private": true,
-  "description": "Delamain — portable AI development harness (dlm) and provider-agnostic multi-agent orchestrator (dlm-flow)",
+  "description": "Delamain \u2014 portable AI development harness (dlm) and provider-agnostic multi-agent orchestrator (dlm-flow)",
   "packageManager": "pnpm@9.15.9",
   "engines": {
     "node": ">=22.5.0"
   },
   "scripts": {
     "build": "pnpm -r build",
-    "typecheck": "pnpm --filter @delamain/harness typecheck",
+    "typecheck": "pnpm --filter delamain typecheck",
     "test": "pnpm run test:orchestrator && pnpm run test:harness",
     "test:orchestrator": "vitest run --exclude 'benchmarks/**'",
-    "test:harness": "pnpm --filter @delamain/harness test",
+    "test:harness": "pnpm --filter delamain test",
     "bench": "pnpm run bench:orchestrator && pnpm run bench:harness",
     "bench:orchestrator": "vitest run benchmarks/delamain.bench.test.ts",
-    "bench:harness": "pnpm --filter @delamain/harness bench",
+    "bench:harness": "pnpm --filter delamain bench",
     "lint": "eslint .",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "pack:npm": "pnpm run build && pnpm --filter @delamain/orchestrator-cli bundle"
   },
   "devDependencies": {
     "@types/node": "^22.19.1",
+    "esbuild": "0.24.2",
     "eslint": "^9.0.0",
     "prettier": "^3.2.5",
     "typescript": "^5.4.5",

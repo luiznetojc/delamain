@@ -1,7 +1,28 @@
 {
-  "name": "@delamain/harness",
-  "version": "0.1.0",
-  "description": "Delamain (dlm) — Reusable, portable, observable AI Development Harness for Claude Code, Codex, Antigravity (agy), and Orca",
+  "name": "delamain",
+  "version": "1.0.0",
+  "description": "Delamain (dlm): portable AI development harness for Claude Code, Codex, and Antigravity. Shared skills, DAG workflows, verifiable handoffs, telemetry.",
+  "keywords": [
+    "ai",
+    "ai-agents",
+    "claude-code",
+    "codex",
+    "antigravity",
+    "agents-md",
+    "developer-tools",
+    "llm",
+    "workflow"
+  ],
+  "author": "Luiz Neto (https://luizneto.dev)",
+  "homepage": "https://github.com/luiznetojc/delamain#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/luiznetojc/delamain.git",
+    "directory": "packages/harness"
+  },
+  "bugs": {
+    "url": "https://github.com/luiznetojc/delamain/issues"
+  },
   "type": "module",
   "bin": {
     "dlm": "./dist/cli/bin.js"
@@ -10,13 +31,13 @@
   "types": "./dist/index.d.ts",
   "files": [
     "dist",
-    "skills",
     "hooks",
-    "scripts",
-    "workflows",
     "profiles",
+    "schemas",
+    "scripts",
+    "skills",
     "templates",
-    "schemas"
+    "workflows"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",

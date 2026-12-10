@@ -1,5 +1,5 @@
 // Reproducible benchmark suite for the Delamain harness (`dlm`).
-// Run with: pnpm --filter @delamain/harness bench   (builds first)
+// Run with: pnpm --filter delamain bench   (builds first)
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
