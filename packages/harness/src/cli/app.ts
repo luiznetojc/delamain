@@ -9,6 +9,7 @@ import {
 import { HarnessInstaller } from "../core/installer.js";
 import { readManifest } from "../core/manifest.js";
 import type {
+  HarnessManifest,
   ProfileId,
   RuntimeId,
   TelemetryRuntimeId
@@ -17,7 +18,8 @@ import { HandoffManager } from "../persistence/handoff.js";
 import { TelemetryStore } from "../telemetry/store.js";
 import { WorkflowEngine, WorkflowStageStateMachine } from "../workflow/engine.js";
 import { WorkflowRepository } from "../workflow/mutator.js";
-import type { AgentRole, TaskWorkflowOverrides } from "../workflow/types.js";
+import { collectChangedPaths } from "../workflow/path-gates.js";
+import type { AgentRole, TaskWorkflowOverrides, WorkflowDefinition } from "../workflow/types.js";
 import { parseCliArgs, splitCsvFlag } from "./args.js";
 
 export interface CliExecutionResult {
@@ -25,6 +27,11 @@ export interface CliExecutionResult {
   stdout: string;
   stderr: string;
   data?: unknown;
+}
+
+function enabledValidatorSummary(manifest: HarnessManifest): string {
+  const enabled = (manifest.validators ?? []).filter((v) => v.enabled !== false);
+  return enabled.length > 0 ? enabled.map((v) => [v.command, ...(v.args ?? [])].join(" ")).join(", ") : "none";
 }
 
 export class DelamainCliApp {
@@ -87,7 +94,7 @@ export class DelamainCliApp {
     const profile = typeof flags.profile === "string" ? (flags.profile as ProfileId) : undefined;
     const projectName = typeof flags.name === "string" ? flags.name : undefined;
     const force = Boolean(flags.force);
-    const runtimesFlag = splitCsvFlag(flags.runtimes) as RuntimeId[];
+    const runtimesFlag = splitCsvFlag(flags.runtimes) as Array<RuntimeId | "all">;
 
     const res = this.installer.init({
       workspaceRoot: cwd,
@@ -102,7 +109,16 @@ export class DelamainCliApp {
       `  Profile:   ${res.manifest.profile}`,
       `  Manifest:  .agents/harness.yaml (${res.createdManifest ? "created" : "preserved existing"})`,
       `  Lockfile:  .agents/harness.lock (${Object.keys(res.lockfile.skills).length} skills, ${Object.keys(res.lockfile.workflows).length} workflows)`,
-      `  Runtimes:  ${res.manifest.runtimes.join(", ")}`
+      `  Runtimes:  ${res.manifest.runtimes.join(", ")}`,
+      `  Packages:  ${res.packageManager} (validators: ${enabledValidatorSummary(res.manifest)})`,
+      ...(res.packageManager === "pnpm" && res.createdManifest
+        ? [
+            "",
+            "Tip (pnpm): consider supply-chain settings in pnpm-workspace.yaml, e.g.",
+            "  minimumReleaseAge: 1440, trustPolicy: no-downgrade, blockExoticSubdeps: true",
+            "  See https://github.com/luiznetojc/delamain/blob/main/docs/configuration.md#pnpm-supply-chain-settings"
+          ]
+        : [])
     ].join("\n");
 
     return this.ok(jsonMode, res, text);
@@ -114,13 +130,17 @@ export class DelamainCliApp {
     flags: Record<string, string | boolean>,
     jsonMode: boolean
   ): CliExecutionResult {
-    const runtimes = args.flatMap((a) => splitCsvFlag(a)) as Array<RuntimeId | "all">;
+    // `--only` is a boolean switch; `dlm install --only codex` makes the parser read "codex" as its value.
+    const runtimes = [...args, ...(typeof flags.only === "string" ? [flags.only] : [])].flatMap((a) =>
+      splitCsvFlag(a)
+    ) as Array<RuntimeId | "all">;
     if (runtimes.length === 0) {
-      return this.fail(jsonMode, "Usage: dlm install <claude-code|codex|agy|all> [...more] [--profile <id>]");
+      return this.fail(jsonMode, "Usage: dlm install <claude-code|codex|agy|all> [...more] [--only] [--profile <id>]");
     }
     const res = this.installer.install({
       workspaceRoot: cwd,
       runtimes,
+      only: Boolean(flags.only),
       profile: typeof flags.profile === "string" ? (flags.profile as ProfileId) : undefined,
       projectName: typeof flags.name === "string" ? flags.name : undefined
     });
@@ -322,10 +342,7 @@ export class DelamainCliApp {
       const wfId = subArgs[1];
       if (!wfId) return this.fail(jsonMode, "Usage: dlm workflow show <workflow-id>");
       const wf = repo.loadWorkflow(wfId);
-      const overrides: TaskWorkflowOverrides = {
-        disableStages: splitCsvFlag(flags["disable-stage"]),
-        enableStages: splitCsvFlag(flags["enable-stage"])
-      };
+      const { overrides, notes } = this.taskOverrides(cwd, flags, [wf]);
       const plan = this.workflowEngine.validateAndPlan(wf, overrides);
 
       const orcaCommands = flags["orca-plan"]
@@ -352,6 +369,10 @@ export class DelamainCliApp {
       if (plan.skippedStages.length > 0) {
         lines.push(`Skipped/Disabled Stages: ${plan.skippedStages.map((s) => s.id).join(", ")}`);
       }
+      for (const issue of plan.issues) {
+        lines.push(`  - [${issue.severity}] ${issue.code}: ${issue.message}`);
+      }
+      lines.push(...notes);
       if (orcaCommands) {
         lines.push("", "Orca Orchestration Dispatch Plan:");
         for (const c of orcaCommands) {
@@ -372,10 +393,7 @@ export class DelamainCliApp {
     if (sub === "validate") {
       const wfId = subArgs[1];
       const workflows = wfId ? [repo.loadWorkflow(wfId)] : repo.listWorkflows();
-      const overrides: TaskWorkflowOverrides = {
-        disableStages: splitCsvFlag(flags["disable-stage"]),
-        enableStages: splitCsvFlag(flags["enable-stage"])
-      };
+      const { overrides, notes } = this.taskOverrides(cwd, flags, workflows);
       const plans = workflows.map((wf) => this.workflowEngine.validateAndPlan(wf, overrides));
       const allValid = plans.every((p) => p.valid);
 
@@ -387,6 +405,7 @@ export class DelamainCliApp {
             : "")
       );
 
+      lines.push(...notes);
       return {
         exitCode: allValid ? 0 : 1,
         stdout: jsonMode ? JSON.stringify({ valid: allValid, plans }, null, 2) : lines.join("\n"),
@@ -481,10 +500,7 @@ export class DelamainCliApp {
     const manifest = readManifest(cwd);
     const repo = new WorkflowRepository(cwd);
     const wf = repo.loadWorkflow(workflowId);
-    const overrides: TaskWorkflowOverrides = {
-      disableStages: splitCsvFlag(flags["disable-stage"]),
-      enableStages: splitCsvFlag(flags["enable-stage"])
-    };
+    const { overrides } = this.taskOverrides(cwd, flags, [wf]);
 
     const plan = this.workflowEngine.validateAndPlan(wf, overrides);
     if (!plan.valid) {
@@ -495,7 +511,8 @@ export class DelamainCliApp {
     const runtime = (typeof flags.runtime === "string"
       ? flags.runtime
       : manifest.coordinator?.preferredRuntime ?? "claude-code") as TelemetryRuntimeId;
-    const model = typeof flags.model === "string" ? flags.model : "claude-sonnet-4-6";
+    // Session-level label for telemetry; stages carry their own resolved model.
+    const model = typeof flags.model === "string" ? flags.model : "runtime-default";
     const experimentTag = typeof flags.experiment === "string" ? flags.experiment : undefined;
     const runValidators = Boolean(flags["run-validators"]);
 
@@ -1024,6 +1041,42 @@ export class DelamainCliApp {
     };
   }
 
+  /**
+   * Per-task workflow overrides from CLI flags plus the manifest's `models` map and, when a workflow
+   * declares `mandatoryWhen`, the change set (`--changed a,b`, or git: working tree vs `--since`/HEAD).
+   */
+  private taskOverrides(
+    cwd: string,
+    flags: Record<string, string | boolean>,
+    workflows: WorkflowDefinition[]
+  ): { overrides: TaskWorkflowOverrides; notes: string[] } {
+    const notes: string[] = [];
+    const overrides: TaskWorkflowOverrides = {
+      disableStages: splitCsvFlag(flags["disable-stage"]),
+      enableStages: splitCsvFlag(flags["enable-stage"])
+    };
+    try {
+      overrides.models = readManifest(cwd).models;
+    } catch {
+      // Workflow commands also work without a manifest; models then pass through unresolved.
+    }
+    if (workflows.some((wf) => wf.stages.some((st) => st.mandatoryWhen))) {
+      if (typeof flags.changed === "string") {
+        overrides.changedPaths = splitCsvFlag(flags.changed);
+      } else {
+        const changed = collectChangedPaths(cwd, typeof flags.since === "string" ? flags.since : undefined);
+        if (changed) {
+          overrides.changedPaths = changed;
+        } else {
+          notes.push(
+            "warning: could not list changed files with git, so mandatoryWhen gates were not evaluated (pass --changed <a,b> or --since <ref>)"
+          );
+        }
+      }
+    }
+    return { overrides, notes };
+  }
+
   private getHelpText(): string {
     return [
       "Delamain (dlm) — Reusable AI Development Harness CLI",
@@ -1031,8 +1084,10 @@ export class DelamainCliApp {
       "Usage: dlm <command> [options]",
       "",
       "Core Commands:",
-      "  dlm install <claude-code|codex|agy|all>               Install the harness for one or more runtimes",
-      "  dlm init [--profile dotnet|node|typescript|minimal]   Initialize harness in a project",
+      "  dlm install <claude-code|codex|agy|all> [--only]      Install the harness for one or more runtimes",
+      "                                                        (--only: make these the only active runtimes)",
+      "  dlm init [--profile dotnet|node|typescript|minimal] [--runtimes claude-code,codex]",
+      "                                                        Initialize harness in a project (default: all runtimes)",
       "  dlm sync [--runtime claude-code|codex|agy]            Idempotently sync skills, workflows, and configs",
       "  dlm doctor [--json]                                   Inspect runtime capabilities (declared/detected/verified)",
       "  dlm validate [--run-validators] [--json]              Validate manifest, lockfile, DAGs, and run project validators",
@@ -1042,6 +1097,8 @@ export class DelamainCliApp {
       "  dlm workflow list                                     List project workflows",
       "  dlm workflow show <id> [--disable-stage s1] [--orca-plan]  Inspect workflow DAG waves and overrides",
       "  dlm workflow validate [id] [--disable-stage s1]       Validate workflow DAG and stage dependencies",
+      "      show/validate/run accept --changed <a,b> or --since <ref> (default: git working tree vs HEAD)",
+      "      to evaluate path-conditional gates (stage mandatoryWhen.paths)",
       "  dlm workflow create <id> [--name <name>]              Create a new declarative workflow",
       "  dlm workflow enable <workflow-id> <stage-id>          Enable a workflow stage",
       "  dlm workflow disable <workflow-id> <stage-id>         Disable a non-mandatory workflow stage",

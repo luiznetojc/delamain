@@ -44,6 +44,18 @@ export interface HooksConfig {
   safetyGuards?: boolean;
 }
 
+/**
+ * A profile validator either names a concrete command, or a `packageScript` that init turns into
+ * `<detected package manager> run <script>` (disabled when package.json does not define the script).
+ */
+export interface ProfileValidatorDefinition extends Omit<ValidatorDefinition, "command"> {
+  command?: string;
+  packageScript?: string;
+}
+
+/** Logical model names (a stage role, an alias such as `opus`, or `default`) mapped to what the runtime receives. */
+export type ModelMap = Record<string, string>;
+
 export interface HarnessManifest {
   schemaVersion: "1.0";
   project: {
@@ -65,6 +77,7 @@ export interface HarnessManifest {
     enabled: string[];
   };
   hooks?: HooksConfig;
+  models?: ModelMap;
   validators?: ValidatorDefinition[];
   policies: PolicyDefinition;
 }
@@ -82,7 +95,7 @@ export interface ProfileDefinition {
     enabled: string[];
   };
   hooks?: HooksConfig;
-  validators: ValidatorDefinition[];
+  validators: ProfileValidatorDefinition[];
   policies: PolicyDefinition;
 }
 

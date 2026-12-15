@@ -178,7 +178,7 @@ export class AgyAdapter implements RuntimeAdapter {
       ],
       PostToolUse: [
         {
-          matcher: "*",
+          matcher: "run_command",
           hooks: [
             {
               type: "command",

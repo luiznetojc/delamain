@@ -2,7 +2,7 @@
   "name": "delamain-monorepo",
   "version": "1.0.0",
   "private": true,
-  "description": "Delamain \u2014 portable AI development harness (dlm) and provider-agnostic multi-agent orchestrator (dlm-flow)",
+  "description": "Delamain — portable AI development harness (dlm) and provider-agnostic multi-agent orchestrator (dlm-flow)",
   "packageManager": "pnpm@9.15.9",
   "engines": {
     "node": ">=22.5.0"
@@ -21,6 +21,7 @@
     "pack:npm": "pnpm run build && pnpm --filter @delamain/orchestrator-cli bundle"
   },
   "devDependencies": {
+    "@eslint/js": "9.39.5",
     "@types/node": "^22.19.1",
     "esbuild": "0.24.2",
     "eslint": "^9.0.0",

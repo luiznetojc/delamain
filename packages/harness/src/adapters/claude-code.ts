@@ -17,6 +17,7 @@ import type {
   RuntimeDoctorReport
 } from "./types.js";
 import { syncManagedInstructions } from "./managed-instructions.js";
+import { mergeDlmHookEntries } from "./hook-entries.js";
 
 export class ClaudeCodeAdapter implements RuntimeAdapter {
   public readonly runtimeId = "claude-code" as const;
@@ -193,25 +194,7 @@ export class ClaudeCodeAdapter implements RuntimeAdapter {
 
     if (manifest.hooks?.telemetry !== false || manifest.hooks?.safetyGuards !== false) {
       const hooksSection = (settingsObj.hooks as Record<string, unknown[]> | undefined) ?? {};
-      const hookEvents = ["SessionStart", "PreToolUse", "PostToolUse", "Stop"] as const;
-      for (const evt of hookEvents) {
-        const cmd = `node .agents/hooks/dlm-hook.mjs ${evt} claude-code`;
-        const currentList = Array.isArray(hooksSection[evt]) ? [...hooksSection[evt]!] : [];
-        const alreadyHas = JSON.stringify(currentList).includes("dlm-hook.mjs");
-        if (!alreadyHas) {
-          currentList.push(
-            evt === "PreToolUse"
-              ? {
-                  matcher: "Bash",
-                  hooks: [{ type: "command", command: cmd, timeout: 5 }]
-                }
-              : {
-                  hooks: [{ type: "command", command: cmd, timeout: 5 }]
-                }
-          );
-        }
-        hooksSection[evt] = currentList;
-      }
+      mergeDlmHookEntries(hooksSection, "claude-code");
       settingsObj.hooks = hooksSection;
     }
 

@@ -6,7 +6,9 @@ import { RuntimeAdapterRegistry } from "../adapters/registry.js";
 import { WorkflowEngine } from "../workflow/engine.js";
 import type { WorkflowDefinition } from "../workflow/types.js";
 import { HarnessCatalog } from "./catalog.js";
+import { detectPackageManager, type PackageManagerId } from "./package-manager.js";
 import {
+  checkValidatorPackageManager,
   createManifestFromProfile,
   LOCKFILE_RELATIVE_PATH,
   MANIFEST_RELATIVE_PATH,
@@ -41,7 +43,7 @@ export interface InitOptions {
   workspaceRoot: string;
   profile?: ProfileId;
   projectName?: string;
-  runtimes?: RuntimeId[];
+  runtimes?: Array<RuntimeId | "all">;
   force?: boolean;
 }
 
@@ -51,6 +53,7 @@ export interface InitResult {
   manifest: HarnessManifest;
   lockfile: HarnessLockfile;
   createdManifest: boolean;
+  packageManager: PackageManagerId;
 }
 
 export interface SyncOptions {
@@ -75,6 +78,8 @@ export interface InstallOptions {
   /** Only used when the repository has no harness yet. */
   profile?: ProfileId;
   projectName?: string;
+  /** Make the requested runtimes the only active ones (drops the others from the manifest). */
+  only?: boolean;
 }
 
 export interface InstallResult {
@@ -82,6 +87,19 @@ export interface InstallResult {
   addedRuntimes: RuntimeId[];
   runtimes: RuntimeId[];
   sync: SyncResult;
+}
+
+/** Expands "all", de-duplicates, and rejects unknown runtime names. */
+export function resolveRuntimeSelection(runtimes: ReadonlyArray<RuntimeId | "all">): RuntimeId[] {
+  const requested = [...new Set(runtimes.flatMap((r) => (r === "all" ? [...INSTALLABLE_RUNTIMES] : [r])))];
+  if (requested.length === 0) {
+    throw new Error(`No runtime given. Choose from: ${INSTALLABLE_RUNTIMES.join(", ")}, all`);
+  }
+  const unknown = requested.filter((r) => !INSTALLABLE_RUNTIMES.includes(r));
+  if (unknown.length > 0) {
+    throw new Error(`Unknown runtime(s): ${unknown.join(", ")}. Choose from: ${INSTALLABLE_RUNTIMES.join(", ")}, all`);
+  }
+  return requested;
 }
 
 export class HarnessInstaller {
@@ -100,18 +118,7 @@ export class HarnessInstaller {
    */
   install(options: InstallOptions): InstallResult {
     const workspaceRoot = path.resolve(options.workspaceRoot);
-    const requested = [
-      ...new Set(options.runtimes.flatMap((r) => (r === "all" ? [...INSTALLABLE_RUNTIMES] : [r])))
-    ];
-    if (requested.length === 0) {
-      throw new Error(`No runtime given. Choose from: ${INSTALLABLE_RUNTIMES.join(", ")}, all`);
-    }
-    const unknown = requested.filter((r) => !INSTALLABLE_RUNTIMES.includes(r));
-    if (unknown.length > 0) {
-      throw new Error(
-        `Unknown runtime(s): ${unknown.join(", ")}. Choose from: ${INSTALLABLE_RUNTIMES.join(", ")}, all`
-      );
-    }
+    const requested = resolveRuntimeSelection(options.runtimes);
 
     const manifestAbs = resolveSafeWorkspacePath(workspaceRoot, MANIFEST_RELATIVE_PATH);
     if (!fs.existsSync(manifestAbs)) {
@@ -127,8 +134,9 @@ export class HarnessInstaller {
 
     const manifest = readManifest(workspaceRoot);
     const addedRuntimes = requested.filter((r) => !manifest.runtimes.includes(r));
-    if (addedRuntimes.length > 0) {
-      manifest.runtimes = [...manifest.runtimes, ...addedRuntimes];
+    const nextRuntimes = options.only ? requested : [...manifest.runtimes, ...addedRuntimes];
+    if (nextRuntimes.join(",") !== manifest.runtimes.join(",")) {
+      manifest.runtimes = nextRuntimes;
       writeManifest(workspaceRoot, manifest);
     }
     const sync = this.sync({ workspaceRoot });
@@ -158,7 +166,7 @@ export class HarnessInstaller {
         options.projectName
       );
       if (options.runtimes && options.runtimes.length > 0) {
-        manifest.runtimes = [...options.runtimes];
+        manifest.runtimes = resolveRuntimeSelection(options.runtimes);
       }
       writeManifest(workspaceRoot, manifest);
       createdManifest = true;
@@ -174,7 +182,8 @@ export class HarnessInstaller {
       lockfilePath: resolveSafeWorkspacePath(workspaceRoot, LOCKFILE_RELATIVE_PATH),
       manifest,
       lockfile: syncRes.lockfile,
-      createdManifest
+      createdManifest,
+      packageManager: detectPackageManager(workspaceRoot).id
     };
   }
 
@@ -319,10 +328,31 @@ export class HarnessInstaller {
       sha256: srcHookSha
     };
 
+    // The hook has no YAML parser, so the policies it enforces are projected next to it as JSON.
+    const policyRel = ".agents/hooks/dlm-policy.json";
+    const policyAbs = resolveSafeWorkspacePath(workspaceRoot, policyRel);
+    const policyContent =
+      JSON.stringify({ protectedBranches: manifest.policies.protectedBranches ?? ["main"] }, null, 2) + "\n";
+    const policySha = computeSha256(policyContent);
+    if ((fs.existsSync(policyAbs) ? computeFileSha256(policyAbs) : null) !== policySha) {
+      fs.writeFileSync(policyAbs, policyContent, "utf8");
+      changedFiles.push(policyRel);
+    }
+    managedFiles[policyRel] = { path: policyRel, ownership: "generated", sha256: policySha };
+
     // 4. Sync runtime adapters (either all in manifest.runtimes or the single requested --runtime)
     const targetRuntimes: RuntimeId[] = options.runtime
       ? [options.runtime]
       : manifest.runtimes;
+
+    // Stop tracking files of runtimes the manifest no longer lists (e.g. after `dlm install --only`).
+    // The files themselves are left on disk for the developer to keep or delete.
+    for (const [rel, entry] of Object.entries(managedFiles)) {
+      const rt = entry.runtime as RuntimeId | undefined;
+      if (rt && !manifest.runtimes.includes(rt) && rt !== options.runtime) {
+        delete managedFiles[rel];
+      }
+    }
 
     for (const rt of targetRuntimes) {
       const adapter = this.adapters.get(rt);
@@ -427,6 +457,7 @@ export class HarnessInstaller {
 
     if (manifest) {
       issues.push(...validateManifestPoliciesAndDependencies(manifest, this.catalog));
+      issues.push(...checkValidatorPackageManager(manifest, detectPackageManager(absRoot)));
 
       // Validate workflows
       for (const wfId of manifest.workflows.enabled) {

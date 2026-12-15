@@ -8,6 +8,9 @@ export const MANAGED_END_MARKER = "<!-- dlm:managed:end -->";
 const ALLOWED_VALIDATOR_EXECUTABLES = new Set([
   "npm",
   "npx",
+  "pnpm",
+  "yarn",
+  "bun",
   "node",
   "dotnet",
   "git",

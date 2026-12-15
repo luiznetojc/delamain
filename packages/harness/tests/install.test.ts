@@ -3,11 +3,14 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { describe, it } from "node:test";
-import { HarnessInstaller, readManifest } from "../dist/index.js";
+import { DelamainCliApp, HarnessInstaller, readLockfile, readManifest } from "../dist/index.js";
 
 function tmpRepo(): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "dlm-install-"));
-  fs.writeFileSync(path.join(dir, "package.json"), JSON.stringify({ name: "fixture" }));
+  fs.writeFileSync(
+    path.join(dir, "package.json"),
+    JSON.stringify({ name: "fixture", scripts: { build: "tsc", test: "node --test" } })
+  );
   return dir;
 }
 
@@ -89,6 +92,46 @@ describe("Per-runtime installer (dlm install)", () => {
       assert.match(claudeMd, /Only if `\.ai-harness-state\/handoffs\/latest\.json` exists/);
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+  it("--only narrows the active runtimes and stops tracking the dropped runtimes' files", () => {
+    const dir = tmpRepo();
+    try {
+      const installer = new HarnessInstaller();
+      installer.init({ workspaceRoot: dir });
+      assert.deepEqual([...readManifest(dir).runtimes].sort(), ["agy", "claude-code", "codex"]);
+
+      const res = installer.install({ workspaceRoot: dir, runtimes: ["claude-code"], only: true });
+      assert.deepEqual(res.runtimes, ["claude-code"]);
+      assert.deepEqual(readManifest(dir).runtimes, ["claude-code"]);
+      const tracked = Object.values(readLockfile(dir)!.managedFiles);
+      assert.ok(tracked.every((f) => !f.runtime || f.runtime === "claude-code"), "codex/agy files untracked");
+      assert.ok(exists(dir, ".codex/hooks.json"), "files on disk are left alone");
+      assert.equal(installer.validate(dir).valid, true);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("CLI: init --runtimes and install <runtime> on a fresh repo activate only what was asked", () => {
+    const cli = new DelamainCliApp();
+    const [a, b, c] = [tmpRepo(), tmpRepo(), tmpRepo()];
+    try {
+      const init = cli.run(["init", "--profile", "typescript", "--runtimes", "claude-code,codex", "--cwd", a]);
+      assert.equal(init.exitCode, 0, init.stdout);
+      assert.deepEqual(readManifest(a).runtimes, ["claude-code", "codex"]);
+      assert.ok(!exists(a, ".agents/hooks.json"), "agy not projected");
+
+      const bad = cli.run(["init", "--runtimes", "claude-code,cursor", "--cwd", c]);
+      assert.equal(bad.exitCode, 1);
+      assert.match(bad.stderr + bad.stdout, /Unknown runtime\(s\): cursor/);
+
+      const install = cli.run(["install", "--only", "codex", "--cwd", b]);
+      assert.equal(install.exitCode, 0, install.stdout + install.stderr);
+      assert.deepEqual(readManifest(b).runtimes, ["codex"]);
+      assert.ok(!exists(b, "CLAUDE.md"));
+    } finally {
+      for (const d of [a, b, c]) fs.rmSync(d, { recursive: true, force: true });
     }
   });
 });

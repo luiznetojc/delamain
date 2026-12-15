@@ -1,4 +1,4 @@
-import type { RuntimeId, ValidationIssue } from "../core/types.js";
+import type { ModelMap, RuntimeId, ValidationIssue } from "../core/types.js";
 
 export type AgentRole =
   | "coordinator"
@@ -34,6 +34,11 @@ export interface StageHooks {
   afterStage?: string[];
 }
 
+/** Makes a stage a mandatory gate (and enables it) when the change set touches any of these globs. */
+export interface StageMandatoryWhen {
+  paths: string[];
+}
+
 export interface WorkflowStageDefinition {
   id: string;
   name: string;
@@ -41,6 +46,7 @@ export interface WorkflowStageDefinition {
   role: AgentRole;
   enabled: boolean;
   mandatoryGate?: boolean;
+  mandatoryWhen?: StageMandatoryWhen;
   dependsOn: string[];
   preferredRuntime?: RuntimeId | "any";
   preferredModel?: string;
@@ -75,6 +81,10 @@ export interface TaskWorkflowOverrides {
   stageModelOverrides?: Record<string, string>;
   stageRuntimeOverrides?: Record<string, RuntimeId | "any">;
   allowDisableMandatoryGate?: boolean;
+  /** Manifest `models` map; resolves `preferredModel` names (or, when unset, the stage role). */
+  models?: ModelMap;
+  /** Repo-relative paths of the change set; evaluates `mandatoryWhen`. Undefined = not evaluated. */
+  changedPaths?: string[];
 }
 
 export interface PlannedStage extends WorkflowStageDefinition {

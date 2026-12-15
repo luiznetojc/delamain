@@ -10,6 +10,9 @@ lifecycleHooks:
     - "handoff.checkpoint"
   onWorkflowFail:
     - "diagnostics.capture"
+# preferredModel takes an alias (sonnet, opus) that the runtime resolves to its current model, or a
+# name from the `models:` map in .agents/harness.yaml. Stages without one use `models.<role>` or the
+# runtime's default. Pin exact model IDs in harness.yaml, not here.
 stages:
   - id: planning
     name: "Requirements & Specification Planning"
@@ -19,7 +22,7 @@ stages:
     mandatoryGate: false
     dependsOn: []
     preferredRuntime: claude-code
-    preferredModel: claude-sonnet-4-6
+    preferredModel: sonnet
     skills:
       - planning
     validators: []
@@ -43,7 +46,7 @@ stages:
     dependsOn:
       - planning
     preferredRuntime: claude-code
-    preferredModel: claude-opus-4-6
+    preferredModel: opus
     skills:
       - architecture
     validators: []
@@ -62,7 +65,6 @@ stages:
     dependsOn:
       - architecture
     preferredRuntime: codex
-    preferredModel: gpt-5-codex
     skills:
       - tdd
     validators: []
@@ -82,7 +84,7 @@ stages:
     dependsOn:
       - implementation
     preferredRuntime: claude-code
-    preferredModel: claude-sonnet-4-6
+    preferredModel: sonnet
     skills:
       - code-review
     validators: []
@@ -98,10 +100,12 @@ stages:
     role: security-auditor
     enabled: true
     mandatoryGate: false
+    # To make this stage mandatory only when a change touches sensitive code, add e.g.:
+    # mandatoryWhen:
+    #   paths: ["apps/api/src/auth/**", "**/*.env*"]
     dependsOn:
       - implementation
     preferredRuntime: codex
-    preferredModel: gpt-5-codex
     skills:
       - security-review
     validators: []
