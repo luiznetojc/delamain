@@ -1,6 +1,6 @@
 # CHANGELOG
 
-## [Unreleased]
+## [1.1.0] - 2026-12-16
 
 Fixes from installing `delamain@1.0.0` into a pnpm 10 + Turborepo monorepo.
 
