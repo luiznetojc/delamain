@@ -1,5 +1,6 @@
 import { validateAgainstSchema } from "../core/schemas.js";
-import type { ValidationIssue } from "../core/types.js";
+import type { ModelMap, ValidationIssue } from "../core/types.js";
+import { firstMatchingPath, pathGlobProblem } from "./path-gates.js";
 import type {
   ExecutionWave,
   PlannedStage,
@@ -18,6 +19,20 @@ const VALID_STAGE_TRANSITIONS: Record<StageState, Set<StageState>> = {
   completed: new Set([]),
   skipped: new Set([])
 };
+
+/**
+ * Model a stage asks its runtime for. A `preferredModel` is looked up in the manifest `models`
+ * map (unmapped names such as `opus` pass through for the runtime to resolve); a stage without
+ * one uses the map entry for its role, or the runtime's own default when there is none.
+ */
+export function resolveStageModel(
+  stage: Pick<WorkflowStageDefinition, "preferredModel" | "role">,
+  models: ModelMap = {}
+): string | undefined {
+  const lookup = (key: string) => (Object.hasOwn(models, key) ? models[key] : undefined);
+  if (stage.preferredModel) return lookup(stage.preferredModel) ?? stage.preferredModel;
+  return lookup(stage.role);
+}
 
 export class WorkflowEngine {
   /**
@@ -68,6 +83,47 @@ export class WorkflowEngine {
       }
     }
 
+    // 2b. Validate path-conditional gates (mandatoryWhen)
+    for (const stage of cloned.stages) {
+      for (const glob of stage.mandatoryWhen?.paths ?? []) {
+        const problem = typeof glob === "string" ? pathGlobProblem(glob) : "must be a string";
+        if (problem) {
+          issues.push({
+            code: "WORKFLOW_MANDATORY_WHEN_INVALID_PATH",
+            severity: "error",
+            path: `$.stages[${stage.id}].mandatoryWhen.paths`,
+            message: `Path glob '${String(glob)}' ${problem}`
+          });
+        }
+      }
+      if (stage.mandatoryWhen && stage.mandatoryGate) {
+        issues.push({
+          code: "WORKFLOW_MANDATORY_WHEN_REDUNDANT",
+          severity: "warning",
+          path: `$.stages[${stage.id}].mandatoryWhen`,
+          message: `Stage '${stage.id}' is always a mandatory gate; its mandatoryWhen has no effect`
+        });
+      }
+    }
+
+    // 2c. A stage whose mandatoryWhen matches the change set becomes an enabled mandatory gate,
+    // before task overrides run, so it cannot be disabled for this task.
+    if (overrides?.changedPaths && !issues.some((i) => i.code === "WORKFLOW_MANDATORY_WHEN_INVALID_PATH")) {
+      for (const stage of cloned.stages) {
+        if (!stage.mandatoryWhen || stage.mandatoryGate) continue;
+        const matched = firstMatchingPath(stage.mandatoryWhen.paths, overrides.changedPaths);
+        if (!matched) continue;
+        issues.push({
+          code: "WORKFLOW_MANDATORY_WHEN_TRIGGERED",
+          severity: "info",
+          path: `$.stages[${stage.id}].mandatoryWhen`,
+          message: `Stage '${stage.id}' is a mandatory gate for this change ('${matched}' matches mandatoryWhen.paths)${stage.enabled ? "" : " and was enabled"}`
+        });
+        stage.mandatoryGate = true;
+        stage.enabled = true;
+      }
+    }
+
     // 3. Apply task-specific overrides in-memory
     if (overrides) {
       for (const disableId of overrides.disableStages ?? []) {
@@ -115,6 +171,14 @@ export class WorkflowEngine {
       for (const [stageId, runtime] of Object.entries(overrides.stageRuntimeOverrides ?? {})) {
         const target = stageById.get(stageId);
         if (target) target.preferredRuntime = runtime;
+      }
+
+      if (overrides.models) {
+        for (const stage of cloned.stages) {
+          const resolved = resolveStageModel(stage, overrides.models);
+          if (resolved === undefined) delete stage.preferredModel;
+          else stage.preferredModel = resolved;
+        }
       }
     }
 

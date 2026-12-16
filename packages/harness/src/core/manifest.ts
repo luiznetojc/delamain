@@ -4,11 +4,19 @@ import YAML from "yaml";
 import { validateLockfileSchema, validateManifestSchema } from "./schemas.js";
 import { resolveSafeWorkspacePath, validateSafeCommand } from "./security.js";
 import type { HarnessCatalog } from "./catalog.js";
+import {
+  detectPackageManager,
+  packageScriptCommand,
+  PACKAGE_MANAGERS,
+  type DetectedPackageManager
+} from "./package-manager.js";
 import type {
   HarnessLockfile,
   HarnessManifest,
   ProfileId,
-  ValidationIssue
+  ProfileValidatorDefinition,
+  ValidationIssue,
+  ValidatorDefinition
 } from "./types.js";
 
 export const MANIFEST_RELATIVE_PATH = ".agents/harness.yaml";
@@ -25,6 +33,31 @@ export function sanitizeProjectId(rawName: string): string {
   return cleaned.slice(0, 62);
 }
 
+/**
+ * Turns profile validators into concrete manifest validators. A `packageScript` validator becomes
+ * `<pm> run <script>`; when package.json does not define the script it is written disabled, so a
+ * missing script never passes silently (as `--if-present` would) and is easy to switch on later.
+ */
+export function resolveProfileValidators(
+  validators: ProfileValidatorDefinition[],
+  pm: Pick<DetectedPackageManager, "id" | "scripts">
+): ValidatorDefinition[] {
+  return validators.map(({ packageScript, ...v }) => {
+    if (packageScript === undefined) {
+      if (!v.command) throw new Error(`Profile validator '${v.id}' needs 'command' or 'packageScript'`);
+      return { ...v, command: v.command, args: v.args ? [...v.args] : undefined };
+    }
+    const { command, args } = packageScriptCommand(pm.id, packageScript);
+    const defined = pm.scripts.has(packageScript);
+    return {
+      ...v,
+      command,
+      args,
+      enabled: defined ? v.enabled ?? true : false
+    };
+  });
+}
+
 export function createManifestFromProfile(
   catalog: HarnessCatalog,
   workspaceRoot: string,
@@ -32,6 +65,7 @@ export function createManifestFromProfile(
   projectNameOverride?: string
 ): HarnessManifest {
   const profile = catalog.getProfile(profileId);
+  const pm = detectPackageManager(path.resolve(workspaceRoot));
   const rawName = projectNameOverride ?? path.basename(path.resolve(workspaceRoot));
   const projectId = sanitizeProjectId(rawName);
 
@@ -55,7 +89,7 @@ export function createManifestFromProfile(
       enabled: [...profile.workflows.enabled]
     },
     hooks: profile.hooks ? { ...profile.hooks } : { telemetry: true, safetyGuards: true },
-    validators: profile.validators.map((v) => ({ ...v, args: v.args ? [...v.args] : undefined })),
+    validators: resolveProfileValidators(profile.validators, pm),
     policies: {
       allowDestructiveCommands: profile.policies.allowDestructiveCommands,
       allowBypassPermissions: false,
@@ -165,4 +199,24 @@ export function validateManifestPoliciesAndDependencies(
   }
 
   return issues;
+}
+
+/**
+ * Warns when enabled validators call a different package manager than the one the workspace
+ * declares (lockfile or `packageManager` field). Manifests are user-owned, so this never rewrites them.
+ */
+export function checkValidatorPackageManager(
+  manifest: HarnessManifest,
+  pm: Pick<DetectedPackageManager, "id" | "source">
+): ValidationIssue[] {
+  if (pm.source === "default") return [];
+  const managers: readonly string[] = PACKAGE_MANAGERS;
+  return (manifest.validators ?? [])
+    .filter((v) => v.enabled !== false && managers.includes(v.command) && v.command !== pm.id)
+    .map((v) => ({
+      code: "VALIDATOR_PACKAGE_MANAGER_MISMATCH",
+      severity: "warning" as const,
+      path: `$.validators[${v.id}]`,
+      message: `Validator '${v.id}' runs '${v.command}' but this workspace uses ${pm.id} (${pm.source}). Change it to '${pm.id} run <script>' in ${MANIFEST_RELATIVE_PATH}.`
+    }));
 }

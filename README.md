@@ -25,11 +25,13 @@ npx delamain install agy              # AGENTS.md, .agents/skills/, .agents/rule
 npx delamain install all              # every runtime above
 
 # Or install the CLIs globally
-npm install -g delamain               # `dlm`: the harness
+npm install -g delamain               # `dlm` (alias `delamain`): the harness
 npm install -g delamain-flow          # `dlm-flow`: the orchestrator
 ```
 
-`dlm install` is incremental. Running it again with another runtime adds that runtime to the existing setup and leaves your manifest settings, and any text outside the managed markers, untouched.
+`dlm install` is incremental. Running it again with another runtime adds that runtime to the existing setup and leaves your manifest settings, and any text outside the managed markers, untouched. `dlm install <runtime> --only` narrows the setup to the listed runtimes instead.
+
+**Command names.** The `delamain` package's command is `dlm`; it is also installed as `delamain`, which is what `npx delamain …` runs. `npx -p delamain dlm …` is equivalent. The orchestrator package `delamain-flow` only provides `dlm-flow`. If `delamain --help` prints the orchestrator's help, an old `npm link` of the pre-merge orchestrator (whose command was `delamain`) is shadowing it: check with `npm ls -g --depth=0`, remove it with `npm rm -g delamain`, then reinstall.
 
 ## Contents
 
@@ -76,7 +78,7 @@ pnpm bench          # both benchmark suites, see below
 | `pnpm bench:orchestrator` | `benchmarks/delamain.bench.test.ts` |
 | `pnpm bench:harness` | `packages/harness/benchmarks/harness.bench.mjs` |
 
-Current status: **44 tests passing**: 22 Vitest tests in 8 files, plus 22 `node:test` tests. That includes end-to-end CLI tests that run against real temporary git repositories.
+Current status: **64 tests passing**: 22 Vitest tests in 8 files, plus 42 `node:test` tests. That includes end-to-end CLI tests that run against real temporary git repositories.
 
 The examples below call the two CLIs as `dlm` and `dlm-flow`. During development, point those names at your build:
 
@@ -95,6 +97,7 @@ alias dlm-tui="node $PWD/apps/cli/dist/index.js"
 ```bash
 dlm install claude-code agy --cwd /path/to/repo     # per runtime (claude-code | codex | agy | all)
 dlm init --profile typescript --cwd /path/to/repo   # or everything at once with an explicit profile: dotnet | node | typescript | minimal
+dlm init --profile typescript --runtimes claude-code,codex --cwd /path/to/repo   # ...limited to some runtimes
 dlm doctor --cwd /path/to/repo                      # runtime capabilities: declared / detected / verified
 dlm validate --cwd /path/to/repo                    # manifest, lockfile, workflows, synced artifacts
 ```
@@ -108,6 +111,10 @@ dlm validate --cwd /path/to/repo                    # manifest, lockfile, workfl
 Text you write outside the `<!-- dlm:managed:start/end -->` markers is never touched. Every `sync` and `upgrade` takes a backup first, and `dlm upgrade --rollback` restores it.
 
 Keep it current with `dlm sync` (idempotent) and `dlm upgrade [--dry-run]`.
+
+For Node/TypeScript repositories, `init` detects the package manager (`packageManager` field, then lockfile) and writes validators as `<pm> run lint|typecheck|build|test`; scripts your `package.json` does not define are added disabled. The working agreement in `CLAUDE.md`/`AGENTS.md` names the same commands. Details, monorepo advice and pnpm supply-chain settings: [docs/configuration.md](docs/configuration.md).
+
+The hook installed for each runtime blocks destructive shell commands (recursive `rm` of `/`, `~` or `.`, force pushes and `reset --hard` on protected branches, `--no-verify`, permission bypass flags). See [docs/security.md](docs/security.md#2-runtime-hook-safety-floor), including which `node` runs it.
 
 ### 2. Workflows (declarative DAGs)
 
@@ -132,7 +139,7 @@ Enabled Stages (5):
   ...
 ```
 
-Overrides such as `--disable-stage` and `--enable-stage` apply to a single run and never rewrite the versioned YAML. Stages marked `mandatoryGate: true` cannot be disabled. To change a workflow permanently, use `dlm workflow create | enable | disable | add-stage | remove-stage`. Add `--orca-plan` to `workflow show` to compile the waves into an Orca orchestration plan.
+Overrides such as `--disable-stage` and `--enable-stage` apply to a single run and never rewrite the versioned YAML. Stages marked `mandatoryGate: true` cannot be disabled, and a stage with `mandatoryWhen: { paths: [...] }` becomes such a gate whenever the change touches one of those paths (see [path-conditional gates](docs/configuration.md#3-path-conditional-mandatory-gates-mandatorywhen)). Stages name models by alias (`sonnet`, `opus`); pin exact IDs once in the manifest's `models` map ([models](docs/configuration.md#models)). To change a workflow permanently, use `dlm workflow create | enable | disable | add-stage | remove-stage`. Add `--orca-plan` to `workflow show` to compile the waves into an Orca orchestration plan.
 
 ### 3. Cross-runtime handoff (e.g. Claude Code → Codex)
 

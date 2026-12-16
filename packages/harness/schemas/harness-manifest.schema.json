@@ -78,6 +78,10 @@
         "safetyGuards": { "type": "boolean" }
       }
     },
+    "models": {
+      "type": "object",
+      "additionalProperties": { "type": "string", "minLength": 1 }
+    },
     "validators": {
       "type": "array",
       "items": {

@@ -16,6 +16,9 @@ const MODEL_PRICING_PER_1M_USD: Record<string, { input: number; output: number; 
   "claude-opus-4-6": { input: 15.0, output: 75.0, cacheRead: 1.5 },
   "claude-sonnet-4-6": { input: 3.0, output: 15.0, cacheRead: 0.3 },
   "gpt-5-codex": { input: 2.5, output: 10.0, cacheRead: 0.25 },
+  // Runtime aliases used by the shipped workflows; estimated at the family rates above.
+  opus: { input: 15.0, output: 75.0, cacheRead: 1.5 },
+  sonnet: { input: 3.0, output: 15.0, cacheRead: 0.3 },
   default: { input: 3.0, output: 15.0, cacheRead: 0.3 }
 };
 

@@ -1,5 +1,7 @@
 # Delamain CLI Reference (`dlm` / `delamain`)
 
+The `delamain` npm package installs one CLI under two names, `dlm` and `delamain` (an alias). Without a global install, run it as `npx delamain <command>` or `npx -p delamain dlm <command>`. The orchestrator is a separate package, `delamain-flow`, whose command is `dlm-flow`.
+
 All commands support `--cwd <path>` to target a specific project directory and `--json` for machine-readable output.
 
 ## 1. Core Distribution & Validation Commands
@@ -10,6 +12,12 @@ dlm init
 dlm init --profile dotnet
 dlm init --profile node
 dlm init --profile typescript
+dlm init --profile typescript --runtimes claude-code,codex   # only these runtimes (default: all)
+
+# Install per runtime: on a fresh repository only the named runtimes, otherwise adds them
+dlm install claude-code
+dlm install codex agy
+dlm install claude-code --only    # make claude-code the only active runtime
 
 # Synchronize skills, workflows, rules, and runtime configs idempotently
 dlm sync
@@ -45,6 +53,11 @@ dlm workflow show feature --orca-plan --objective "Implement user authentication
 # Validate one or all project workflows
 dlm workflow validate
 dlm workflow validate feature --disable-stage architecture
+
+# Path-conditional gates (stage mandatoryWhen.paths) are evaluated against the change set:
+# --changed <a,b>, or git working tree vs --since <ref> (default HEAD)
+dlm workflow show feature --since origin/main
+dlm workflow validate feature --changed apps/api/src/auth/jwt.guard.ts
 
 # Create and mutate workflows safely
 dlm workflow create hotfix --name "Hotfix Workflow"
